@@ -1,0 +1,1 @@
+"""LocalConvert desktop application."""

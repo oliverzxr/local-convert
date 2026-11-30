@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+        python: ["3.12", "3.14"]
+    runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.10"
+      - run: uv sync --locked --python ${{ matrix.python }}
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync pytest -q
+      - name: Check benchmark on a tiny generated TIFF
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.14'
+        run: uv run --no-sync python scripts/benchmark.py --width 64 --height 48 --count 1 --repeat 1 --compare
+
+  windows-build:
+    needs: checks
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.10"
+      - run: uv sync --locked --group build --no-dev --python 3.14
+      - run: uv run --no-sync python scripts/build_windows.py
+      - name: Smoke test the packaged application
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $archive = Get-Item 'dist/LocalConvert-*-Windows-x64.zip'
+          $expected = (Get-Content "$($archive.FullName).sha256" -Raw).Split()[0]
+          if ((Get-FileHash $archive.FullName -Algorithm SHA256).Hash -ne $expected) {
+            throw 'The distribution checksum does not match.'
+          }
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath 'build/package-smoke'
+          $exe = (Resolve-Path 'build/package-smoke/LocalConvert/LocalConvert.exe').Path
+          $app = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru
+          if (-not $app.WaitForExit(30000)) {
+            Stop-Process -Id $app.Id
+            throw 'The packaged application timed out.'
+          }
+          if ($app.ExitCode -ne 0) { throw "Smoke test failed with exit code $($app.ExitCode)." }
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: LocalConvert-Windows-x64
+          path: |
+            dist/LocalConvert-*-Windows-x64.zip
+            dist/LocalConvert-*-Windows-x64.zip.sha256
+          if-no-files-found: error
