@@ -10,6 +10,8 @@ from PIL import Image
 from .core import (
     MAX_TIFF_PIXELS,
     MAX_TIFF_SIDE,
+    OPAQUE_FORMATS,
+    STREAM_FORMATS,
     ConversionError,
     Format,
     Issue,
@@ -68,11 +70,15 @@ def _cancel_during_evaluation(image: pyvips.Image, cancelled: Event) -> None:
 
 
 def _save(image: pyvips.Image, file: BinaryIO, options: Options) -> None:
-    if options.format in (Format.BMP, Format.WEBP):
+    if options.format not in STREAM_FORMATS:
         # These encoders need a complete frame. The caller has bounded its dimensions.
         mode = {1: "L", 2: "LA", 3: "RGB", 4: "RGBA"}[image.bands]
         with Image.frombytes(mode, (image.width, image.height), image.write_to_memory()) as frame:
-            frame.save(file, format=options.format.value, **options.encoder_options())
+            if options.format is Format.PGM and mode != "L":
+                with frame.convert("L") as grayscale:
+                    grayscale.save(file, format="PPM")
+            else:
+                frame.save(file, format=options.format.pillow_name, **options.encoder_options())
         return
 
     target = pyvips.Target.new_to_descriptor(file.fileno())
@@ -121,7 +127,7 @@ def convert_tiff(
         raise ConversionError(Issue.PIXEL_MODE)
     width, height = _fit_size(image, options.max_side)
     _check_output_side(max(width, height), options.format)
-    if options.format in (Format.BMP, Format.WEBP) and width * height > MEMORY_OUTPUT_PIXELS:
+    if options.format not in STREAM_FORMATS and width * height > MEMORY_OUTPUT_PIXELS:
         raise ConversionError(Issue.RASTER_OUTPUT_LIMIT)
 
     orientation = image.get("orientation")
@@ -155,10 +161,10 @@ def convert_tiff(
             if orientation != 1:
                 image = image.autorot()
             image = _resize(image, options.max_side)
-        if image.hasalpha() and options.format in (Format.JPEG, Format.BMP):
+        if image.hasalpha() and options.format in OPAQUE_FORMATS:
             notices.append(Notice.WHITE_BACKGROUND)
             image = image.flatten(background=[255])
-        if options.format in (Format.BMP, Format.WEBP) and image.bands == 1:
+        if options.format in (Format.BMP, Format.WEBP, Format.PPM) and image.bands == 1:
             image = image.colourspace("srgb")
         # The saver also gets keep=0. Resolution is a native image field, so reset it directly.
         image = image.copy(xres=1, yres=1)
@@ -175,7 +181,9 @@ def convert_tiff(
             if not cancelled.is_set():
                 raise ConversionError(Issue.TIFF_PROCESS)
 
-        return _write_output(source, destination, options, cancelled, notices, encode)
+        return _write_output(
+            source, destination, options.format.extension, cancelled, notices, encode
+        )
     except pyvips.Error as error:
         if cancelled.is_set():
             return None

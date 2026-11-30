@@ -11,6 +11,9 @@ contains software governed by the notices and licenses listed below.
 | pyvips 3.2.0 | MIT. [Source and license](https://github.com/libvips/pyvips/tree/v3.2.0). |
 | libvips 8.18.7 via pyvips-binary | libvips is LGPL v2.1 or later. The Windows runtime uses LGPL v3 for its combined libraries via the “or later” clause. [libvips source](https://github.com/libvips/libvips/tree/v8.18.7), [wheel source](https://github.com/kleisauke/pyvips-binary/tree/v8.18.7), [runtime sources and build recipes](https://github.com/kleisauke/libvips-packaging/tree/v8.18.7), [Windows upstream build sources](https://github.com/libvips/build-win64-mxe/tree/v8.18.7). The bundle includes the supplier's runtime notices in `licenses/libvips-8.18.7-NOTICES.md`. |
 | CFFI and pycparser | MIT and BSD 3-Clause respectively. [CFFI source](https://github.com/python-cffi/cffi), [pycparser source](https://github.com/eliben/pycparser). |
+| pypdfium2 and PDFium | BSD-3-Clause, Apache-2.0 and build dependency licenses. [pypdfium2](https://github.com/pypdfium2-team/pypdfium2), [PDFium](https://pdfium.googlesource.com/pdfium/). The supplied PDFium notices are copied under `licenses/pypdfium2/`. |
+| pypdf and ReportLab | BSD licenses. [pypdf](https://github.com/py-pdf/pypdf), [ReportLab](https://www.reportlab.com/). |
+| python-docx, python-pptx, lxml, openpyxl, striprtf and defusedxml | Individual package notices and license texts accompany the Windows bundle when provided by the distribution. [python-docx](https://github.com/python-openxml/python-docx), [python-pptx](https://github.com/scanny/python-pptx), [lxml](https://lxml.de/), [openpyxl](https://openpyxl.readthedocs.io/), [striprtf](https://github.com/joshy/striprtf), [defusedxml](https://github.com/tiran/defusedxml). |
 | CPython | Python Software Foundation license. [CPython releases and sources](https://www.python.org/downloads/source/). |
 | PyInstaller 6.22.3 bootloader | GPL v2 or later with the PyInstaller bootloader exception. [PyInstaller source and license](https://github.com/pyinstaller/pyinstaller/tree/v6.22.3). |
 
@@ -19,3 +22,17 @@ files under `_internal`. Users may replace those libraries with compatible
 modified builds and exercise the reverse-engineering rights granted by the
 LGPL to debug those modifications. Keep this notice and the `licenses` directory
 with the executable when sharing a build.
+
+
+## Optional tools and codecs
+
+FFmpeg and FFprobe are separate external executables supplied by the user.
+Their licensing depends on the build, which may use the LGPL, GPL, or separate
+codec terms. LocalConvert does not redistribute those executables.
+[FFmpeg legal information](https://ffmpeg.org/legal.html).
+
+The Python-only extra `extended-images` uses the optional pillow-heif and
+pillow-jxl-plugin wheels. Those wheels have GPL terms and are excluded
+from LocalConvert's portable Windows build. Their own notices and sources
+apply to redistribution. [pillow-heif](https://github.com/bigcat88/pillow_heif),
+[pillow-jxl-plugin](https://github.com/Isotr0py/pillow-jxl-plugin).

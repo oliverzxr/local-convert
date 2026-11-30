@@ -31,17 +31,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .conversion import Settings
 from .core import (
-    IMAGE_SUFFIXES,
     MAX_TIFF_SIDE,
     Format,
     Options,
     Result,
     Summary,
     has_tiff_deflate,
-    output_formats,
 )
 from .jobs import ConversionJob, ScanJob
+from .media import AUDIO
+from .registry import CATEGORIES, DOC_IDS, FILES, IMAGE_IDS, SLIDE_IDS, SUFFIXES, Probe, targets
 from .strings import TRANSLATIONS
 
 HEADERS = ("name", "format", "original", "output", "status")
@@ -82,9 +83,11 @@ class MainWindow(QMainWindow):
         self.locale = QLocale(self.language)
         self.rows: dict[str, int] = {}
         self.sources: list[Path] = []
+        self.probes: dict[Path, Probe] = {}
         self.results: dict[Path, Result] = {}
         self.destination: Path | None = None
         self.job: ScanJob | ConversionJob | None = None
+        self.batch_sources: tuple[Path, ...] = ()
         self.batch_done = False
         self.batch_cancelled = False
         self.closing = False
@@ -194,10 +197,12 @@ class MainWindow(QMainWindow):
 
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self.category_label = QLabel()
+        self.category = QComboBox()
+        self.category_label.setBuddy(self.category)
+        form.addRow(self.category_label, self.category)
         self.format_label = QLabel()
         self.formats = QComboBox()
-        for format_ in output_formats():
-            self.formats.addItem("WebP" if format_ is Format.WEBP else format_.value, format_)
         self.format_label.setBuddy(self.formats)
         form.addRow(self.format_label, self.formats)
 
@@ -223,7 +228,31 @@ class MainWindow(QMainWindow):
         ):
             self.option_stack.addWidget(widget)
         form.addRow(self.option_label, self.option_stack)
+
+        self.dpi_label = QLabel()
+        self.dpi = QSpinBox()
+        self.dpi.setRange(36, 600)
+        self.dpi.setValue(150)
+        self.dpi_label.setBuddy(self.dpi)
+        form.addRow(self.dpi_label, self.dpi)
+        self.pages_label = QLabel()
+        self.pages = QLineEdit()
+        self.pages.setMaxLength(200)
+        self.pages_label.setBuddy(self.pages)
+        form.addRow(self.pages_label, self.pages)
+        self.bitrate_label = QLabel()
+        self.bitrate = QSpinBox()
+        self.bitrate.setRange(64, 320)
+        self.bitrate.setValue(192)
+        self.bitrate.setSuffix(" kb/s")
+        self.bitrate_label.setBuddy(self.bitrate)
+        form.addRow(self.bitrate_label, self.bitrate)
+        self.options_form = form
         layout.addLayout(form)
+        self.merge = QCheckBox()
+        layout.addWidget(self.merge)
+        self.selection_only = QCheckBox()
+        layout.addWidget(self.selection_only)
 
         self.lossless = QCheckBox()
         layout.addWidget(self.lossless)
@@ -290,10 +319,12 @@ class MainWindow(QMainWindow):
         self.choose.clicked.connect(self._choose_destination)
         self.convert.clicked.connect(self._start_batch)
         self.cancel.clicked.connect(self._cancel_batch)
+        self.category.currentIndexChanged.connect(self._update_formats)
         self.formats.currentIndexChanged.connect(self._update_settings)
         self.lossless.toggled.connect(self._update_settings)
         self.resize_check.toggled.connect(self._update_settings)
-        self.table.itemSelectionChanged.connect(self._update_controls)
+        self.table.itemSelectionChanged.connect(self._selection_changed)
+        self.selection_only.toggled.connect(self._refresh_targets)
         self.remove_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Delete), self.table)
         self.remove_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self.remove_shortcut.activated.connect(self._remove_selected)
@@ -315,6 +346,12 @@ class MainWindow(QMainWindow):
             (self.clear, "clear"),
             (self.settings_title, "settings"),
             (self.format_label, "format"),
+            (self.category_label, "category"),
+            (self.dpi_label, "dpi"),
+            (self.pages_label, "pages"),
+            (self.bitrate_label, "bitrate"),
+            (self.merge, "merge"),
+            (self.selection_only, "selection_only"),
             (self.lossless, "lossless"),
             (self.resize_check, "resize"),
             (self.destination_label, "destination"),
@@ -340,44 +377,144 @@ class MainWindow(QMainWindow):
         self.max_side.setToolTip(self.t("resize_tip"))
         self.png_compression.setAccessibleName(self.t("compression"))
         self.tiff_compression.setAccessibleName(self.t("compression"))
+        self.pages.setPlaceholderText(self.t("pages_hint"))
+        self.pages.setToolTip(self.t("pages_tip"))
         self.destination_text.setPlaceholderText(self.t("destination_hint"))
         for index in range(self.tiff_compression.count()):
             key = "deflate" if self.tiff_compression.itemData(index) else "no_compression"
             self.tiff_compression.setItemText(index, self.t(key))
-        self._update_settings()
+        self._refresh_targets()
         for row, source in enumerate(self.sources):
             self._render_row(row, source)
         self._update_controls()
 
+    def _chosen_sources(self) -> tuple[Path, ...]:
+        if not self.selection_only.isChecked():
+            return tuple(self.sources)
+        rows = self.table.selectionModel().selectedRows()
+        return tuple(self.sources[index.row()] for index in sorted(rows, key=lambda row: row.row()))
+
+    @Slot()
+    def _selection_changed(self) -> None:
+        if self.selection_only.isChecked():
+            self._refresh_targets()
+        else:
+            self._update_controls()
+
+    @Slot()
+    def _refresh_targets(self) -> None:
+        chosen = self._chosen_sources()
+        self.available_targets = targets([self.probes[path] for path in chosen])
+        previous = self.category.currentData()
+        self.category.blockSignals(True)
+        self.category.clear()
+        for item in CATEGORIES:
+            if any(FILES[target].category == item for target in self.available_targets):
+                self.category.addItem(self.t(item), item)
+        index = self.category.findData(previous)
+        if index >= 0:
+            self.category.setCurrentIndex(index)
+        self.category.blockSignals(False)
+        self._update_formats()
+
+    @Slot()
+    def _update_formats(self) -> None:
+        previous = self.formats.currentData()
+        self.formats.blockSignals(True)
+        self.formats.clear()
+        chosen = self._chosen_sources()
+        kinds = {self.probes[path].kind for path in chosen if self.probes[path].kind is not None}
+        for target in self.available_targets:
+            if FILES[target].category == self.category.currentData():
+                label = (
+                    self.t("text_pdf")
+                    if target == "PDF" and kinds and kinds <= DOC_IDS | SLIDE_IDS
+                    else FILES[target].name
+                )
+                self.formats.addItem(label, target)
+        index = self.formats.findData(previous)
+        if index >= 0:
+            self.formats.setCurrentIndex(index)
+        self.formats.blockSignals(False)
+        self._update_settings()
+
     @Slot()
     def _update_settings(self) -> None:
-        format_ = Format(self.formats.currentData())
-        lossless = format_ == Format.WEBP and self.lossless.isChecked()
-        self.lossless.setVisible(format_ == Format.WEBP)
+        target = self.formats.currentData()
+        chosen = self._chosen_sources()
+        kinds = {self.probes[path].kind for path in chosen}
+        image_source = not kinds or bool(kinds & IMAGE_IDS)
+        pdf_source = "PDF" in kinds
+        raster = target is not None and target in Format
+        lossless = target == Format.WEBP and self.lossless.isChecked()
+        self.lossless.setVisible(target == Format.WEBP)
+        self.resize_check.setVisible(raster and image_source and not pdf_source)
+        self.max_side.setVisible(raster and image_source and not pdf_source)
         self.max_side.setEnabled(self.resize_check.isChecked())
-        widget, key = {
+        self.merge.setVisible(target == "PDF" and len(chosen) > 1 and kinds <= IMAGE_IDS)
+        self.options_form.setRowVisible(
+            self.pages, pdf_source or (image_source and target == "PDF")
+        )
+        self.options_form.setRowVisible(
+            self.dpi, (raster and pdf_source) or (image_source and target == "PDF")
+        )
+        self.options_form.setRowVisible(
+            self.bitrate, target in AUDIO and target not in {"WAV", "FLAC"}
+        )
+        controls = {
             Format.JPEG: (self.quality, "quality"),
-            Format.WEBP: (self.no_compression if lossless else self.quality, "quality"),
+            Format.WEBP: (self.quality, "quality"),
+            Format.AVIF: (self.quality, "quality"),
+            Format.HEIF: (self.quality, "quality"),
+            Format.JXL: (self.quality, "quality"),
             Format.PNG: (self.png_compression, "compression"),
             Format.TIFF: (self.tiff_compression, "compression"),
-            Format.BMP: (self.no_compression, "compression"),
-        }[format_]
+        }
+        widget, key = controls.get(target, (self.no_compression, "compression"))
         self.option_label.setText(self.t(key))
         self.option_label.setBuddy(widget)
-        self.option_label.setVisible(not lossless)
-        self.option_stack.setVisible(not lossless)
         self.option_stack.setCurrentWidget(widget)
+        self.options_form.setRowVisible(
+            self.option_stack, raster and not lossless and target in controls
+        )
 
-        warnings = ["general", "geo"]
-        if format_ == Format.JPEG:
-            warnings.append("jpeg")
-        elif format_ == Format.BMP:
-            warnings.append("bmp")
-        elif format_ == Format.WEBP and not lossless:
-            warnings.append("webp")
-        if self.resize_check.isChecked():
-            warnings.append("resize_notice")
-        self.notice.setText("\n".join(self.t(key) for key in warnings))
+        alerts = []
+        if pdf_source:
+            if raster:
+                alerts.extend(("pdf_archive", "pdf_content"))
+            else:
+                alerts.append("pdf_content" if target == "PDF" else "text_layout")
+        elif image_source and raster:
+            alerts.extend(("general", "geo"))
+            if target == Format.JPEG:
+                alerts.append("jpeg")
+            elif target == Format.BMP:
+                alerts.append("bmp")
+            elif target == Format.WEBP and not lossless:
+                alerts.append("webp")
+            elif target in {
+                Format.GIF,
+                Format.PPM,
+                Format.PGM,
+                Format.AVIF,
+                Format.HEIF,
+                Format.JXL,
+            }:
+                alerts.append("image_tradeoffs")
+            if self.resize_check.isChecked():
+                alerts.append("resize_notice")
+        elif target == "PDF" and image_source:
+            alerts.append("images_pdf")
+        elif target is not None and FILES[target].category in {"audio", "video"}:
+            alerts.append("media_tracks")
+        elif target is not None and FILES[target].category == "tables":
+            alerts.append("table_formulas")
+        elif target is not None:
+            alerts.append("text_layout")
+        else:
+            alerts.append("no_common")
+        self.notice.setText("\n".join(self.t(key) for key in alerts))
+        self._update_controls()
 
     @staticmethod
     def _path_key(path: Path) -> str:
@@ -391,16 +528,20 @@ class MainWindow(QMainWindow):
         self.job.collected.connect(self._add_discovered)
         self._launch_job()
 
-    @Slot(object, object)
-    def _add_discovered(self, paths: list[Path], errors: list[Path]) -> None:
+    @Slot(object, object, object)
+    def _add_discovered(
+        self, paths: list[Path], errors: list[Path], probes: dict[Path, Probe]
+    ) -> None:
         count = len(self.sources)
         for path in paths:
             key = self._path_key(path)
             if key not in self.rows:
                 self.rows[key] = len(self.sources)
                 self.sources.append(path)
+                self.probes[path] = probes[path]
         if len(self.sources) != count:
             self._reset_rows()
+            self._refresh_targets()
         if errors:
             names = ", ".join(path.name or str(path) for path in errors[:3])
             if len(errors) > 3:
@@ -411,8 +552,8 @@ class MainWindow(QMainWindow):
 
     @Slot()
     def _select_files(self) -> None:
-        glob = " ".join(f"*{suffix}" for suffix in sorted(IMAGE_SUFFIXES))
-        filters = f"{self.t('images')} ({glob});;{self.t('select_all_types')} (*)"
+        glob = " ".join(f"*{suffix}" for suffix in sorted(SUFFIXES))
+        filters = f"{self.t('files_filter')} ({glob});;{self.t('select_all_types')} (*)"
         names, _ = QFileDialog.getOpenFileNames(self, self.t("add_files"), filter=filters)
         self.add_paths([Path(name) for name in names])
 
@@ -465,14 +606,18 @@ class MainWindow(QMainWindow):
 
     def _reset_queue(self) -> None:
         self.rows = {self._path_key(source): row for row, source in enumerate(self.sources)}
+        self.probes = {path: self.probes[path] for path in self.sources}
         self._reset_rows()
-        self._update_controls()
+        self._refresh_targets()
 
-    def _reset_rows(self) -> None:
+    def _reset_rows(self, clear_selection: bool = True) -> None:
         self.feedback = None
         self.results.clear()
         self.batch_done = self.batch_cancelled = False
-        self.table.clearSelection()
+        self.batch_sources = ()
+        if clear_selection:
+            self.table.clearSelection()
+            self.selection_only.setChecked(False)
         self.table.setRowCount(len(self.sources))
         for row, source in enumerate(self.sources):
             self._render_row(row, source)
@@ -489,16 +634,31 @@ class MainWindow(QMainWindow):
     def _start_batch(self) -> None:
         if self.job is not None or not self.sources or self.destination is None:
             return
-        self._reset_rows()
+        target = self.formats.currentData()
+        picked = self._chosen_sources()
+        if target is None or not picked:
+            return
+        self._reset_rows(clear_selection=False)
+        self.batch_sources = picked
         options = Options(
-            format=Format(self.formats.currentData()),
+            format=Format(target) if target in Format else Format.JPEG,
             quality=self.quality.value(),
             png_compression=self.png_compression.value(),
             webp_lossless=self.lossless.isChecked(),
             tiff_deflate=bool(self.tiff_compression.currentData()),
             max_side=self.max_side.value() if self.resize_check.isChecked() else None,
         )
-        self.job = ConversionJob(tuple(self.sources), self.destination, options)
+        settings = Settings(
+            target,
+            options,
+            self.dpi.value(),
+            self.pages.text() if not self.pages.isHidden() else "",
+            not self.merge.isHidden() and self.merge.isChecked(),
+            self.bitrate.value(),
+        )
+        self.job = ConversionJob(
+            tuple(self.sources), self.destination, settings, self.probes.copy()
+        )
         self.job.result.connect(self._on_result)
         self._launch_job()
 
@@ -539,7 +699,7 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         if self.job is not None:
             self.closing = True
-            self._cancel_batch()
+            self.job.cancelled.set()
             event.ignore()
             return
         super().closeEvent(event)
@@ -565,30 +725,29 @@ class MainWindow(QMainWindow):
 
     def _render_row(self, row: int, source: Path) -> None:
         result = self.results.get(source)
-        status = "cancelled" if self.batch_cancelled else "waiting"
-        format_text = original = output = "—"
+        found = self.probes[source]
+        skipped = self.batch_cancelled and source in self.batch_sources
+        status = self.t("cancelled" if skipped else "waiting")
+        kind = result.original_format if result and result.original_format else found.kind
+        format_text = FILES[kind].name if kind in FILES else "—"
+        original = self._size(result.original_bytes if result else found.size)
+        output = self._size(result.output_bytes) if result else "—"
         details = ""
         if result is not None:
-            if result.original_format is not None:
-                format_text = (
-                    "WebP"
-                    if result.original_format is Format.WEBP
-                    else (result.original_format.value)
-                )
-            original = self._size(result.original_bytes)
-            output = self._size(result.output_bytes)
             if result.issue is not None:
-                status = "failed"
+                status = self.t(result.issue.name.lower())
             else:
-                status = "converted_notice" if result.notices else "converted"
+                status = self.t("converted_notice" if result.notices else "converted")
             details = self._result_details(result)
+        elif found.issue is not None and not skipped:
+            status = details = self.t(found.issue.name.lower())
         for column, (label, tip) in enumerate(
             (
                 (source.name, os.fspath(source)),
                 (format_text, ""),
                 (original, ""),
                 (output, os.fspath(result.output) if result and result.output else ""),
-                (self.t(status), details),
+                (status, details),
             )
         ):
             item = self.table.item(row, column)
@@ -602,9 +761,17 @@ class MainWindow(QMainWindow):
 
     def _show_details(self) -> None:
         selection = self.table.selectionModel().selectedRows()
-        result = self.results.get(self.sources[selection[0].row()]) if selection else None
-        self.details.setText(self._result_details(result) if result else "")
-        self.details.setVisible(result is not None)
+        details = ""
+        if selection:
+            source = self.sources[selection[0].row()]
+            result = self.results.get(source)
+            found = self.probes[source]
+            if result is not None:
+                details = self._result_details(result)
+            elif found.issue is not None:
+                details = self.t(found.issue.name.lower())
+        self.details.setText(details)
+        self.details.setVisible(bool(details))
 
     @Slot()
     def _update_controls(self) -> None:
@@ -615,10 +782,19 @@ class MainWindow(QMainWindow):
         self.remove.setEnabled(idle and self.table.selectionModel().hasSelection())
         self.clear.setEnabled(idle and bool(self.sources))
         self.settings.setEnabled(idle)
-        self.convert.setEnabled(idle and bool(self.sources) and self.destination is not None)
+        self.convert.setEnabled(
+            idle
+            and bool(self.sources)
+            and self.destination is not None
+            and self.formats.count() > 0
+        )
         self.cancel.setVisible(isinstance(self.job, ConversionJob))
         self.cancel.setEnabled(
             isinstance(self.job, ConversionJob) and not self.job.cancelled.is_set()
+        )
+        self.selection_only.setVisible(
+            len(self.sources) > 1
+            and (self.table.selectionModel().hasSelection() or self.selection_only.isChecked())
         )
         self.queue_count.setText(self.t("ready", count=len(self.sources)))
         self._update_progress()
@@ -626,7 +802,7 @@ class MainWindow(QMainWindow):
 
     def _update_progress(self) -> None:
         done = len(self.results)
-        total = len(self.sources)
+        total = len(self.batch_sources or self._chosen_sources())
         self.progress.setRange(0, max(1, total))
         self.progress.setValue(done)
         self.progress.setAccessibleName(self.t("processed", done=done, total=total))

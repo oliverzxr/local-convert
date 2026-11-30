@@ -9,7 +9,7 @@ import pyvips
 from PIL import Image, TiffImagePlugin
 
 from localconvert import core, large_tiff
-from localconvert.core import Format, Issue, Notice, Options, convert_one
+from localconvert.core import BASE_FORMATS, Format, Issue, Notice, Options, convert_one
 
 
 @pytest.fixture(autouse=True)
@@ -30,7 +30,7 @@ def make_tiff(
     image.tiffsave(path, bigtiff=bigtiff, tile=tiled, tile_width=32, tile_height=16)
 
 
-@pytest.mark.parametrize("format_", list(Format))
+@pytest.mark.parametrize("format_", BASE_FORMATS)
 def test_bigtiff_to_all_formats_keeps_the_source(tmp_path: Path, format_: Format) -> None:
     source = tmp_path / "síntese [mapa].dat"
     make_tiff(source, tiled=True)

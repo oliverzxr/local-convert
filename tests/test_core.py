@@ -9,6 +9,7 @@ from PIL import Image, PngImagePlugin, TiffImagePlugin
 
 from localconvert import core
 from localconvert.core import (
+    BASE_FORMATS,
     Format,
     Issue,
     Notice,
@@ -28,7 +29,7 @@ def test_distribution_has_codecs() -> None:
     assert has_tiff_deflate()
 
 
-@pytest.mark.parametrize("format_", list(Format))
+@pytest.mark.parametrize("format_", BASE_FORMATS)
 def test_encode_detect_and_round_trip(tmp_path: Path, format_: Format) -> None:
     source = tmp_path / "amostra.dat"
     with Image.new("RGB", (40, 20), "navy") as image:
@@ -54,7 +55,7 @@ def test_encode_detect_and_round_trip(tmp_path: Path, format_: Format) -> None:
 def test_batch_handles_invalid_missing_and_valid_files(tmp_path: Path) -> None:
     broken = tmp_path / "broken.png"
     broken.write_bytes(b"not an image")
-    unsupported = tmp_path / "unsupported.gif"
+    unsupported = tmp_path / "unsupported.pcx"
     valid = tmp_path / "orig.png"
     missing = tmp_path / "missing.png"
     with Image.new("RGB", (30, 10)) as image:

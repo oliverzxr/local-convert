@@ -27,9 +27,16 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.10"
-      - run: uv sync --locked --python ${{ matrix.python }}
+      - run: uv sync --locked --extra extended-images --python ${{ matrix.python }}
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
+      - name: Provision optional media test tools on Linux
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
       - run: uv run --no-sync pytest -q
       - name: Check benchmark on a tiny generated TIFF
         if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.14'

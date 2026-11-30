@@ -77,7 +77,7 @@ def test_window_converts_files_and_updates_localized_results(
 
     assert (destination / "sintético.jpg").is_file()
     assert window.table.item(0, 1).text() == "PNG"
-    assert window.table.item(1, 4).text() == "Falhou"
+    assert window.table.item(1, 4).text() == PT["unrecognized"]
     window.table.selectRow(1)
     assert window.details.text() == PT["unrecognized"]
     assert window.progress.value() == 2
@@ -85,7 +85,7 @@ def test_window_converts_files_and_updates_localized_results(
     assert window.size_summary.isVisible()
 
     window.languages.setCurrentIndex(window.languages.findData("en"))
-    assert window.table.item(1, 4).text() == "Failed"
+    assert window.table.item(1, 4).text() == EN["unrecognized"]
     assert window.details.text() == EN["unrecognized"]
     window.remove.click()
     assert window.sources == [source]
@@ -119,11 +119,15 @@ def test_cancel_button_keeps_interface_responsive(
     window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = tmp_path / "synthetic.png"
-    source.touch()
+    Image.new("RGB", (10, 10)).save(source)
     entered = Event()
 
     def blocked_encoder(
-        _sources: tuple[Path, ...], _destination: Path, _options: Options, cancelled: Event
+        _sources: tuple[Path, ...],
+        _destination: Path,
+        _options: Options,
+        cancelled: Event,
+        _probes: object,
     ) -> Iterator[Result]:
         entered.set()
         assert cancelled.wait(5)
@@ -153,3 +157,24 @@ def test_privacy_indicator_is_localized_and_tooltips_treat_paths_as_text(
     assert (
         plain_tooltip("folder/<img> & input.png") == "<qt>folder/&lt;img&gt; &amp; input.png</qt>"
     )
+
+
+def test_heterogeneous_queue_can_convert_selected_rows(window: MainWindow, tmp_path: Path) -> None:
+    raster = tmp_path / "source.png"
+    with Image.new("RGB", (20, 12)) as image:
+        image.save(raster)
+    table = tmp_path / "table.csv"
+    table.write_text("item,value\nA,7", encoding="utf-8")
+    window.add_paths([raster, table])
+    wait_until(lambda: window.job is None)
+    window.set_destination(tmp_path)
+    assert not window.convert.isEnabled()
+    window.table.selectRow(1)
+    window.selection_only.setChecked(True)
+    assert window.formats.findData("XLSX") >= 0
+    window.formats.setCurrentIndex(window.formats.findData("XLSX"))
+    window.convert.click()
+    wait_until(lambda: window.job is None)
+    assert (tmp_path / "table.xlsx").is_file()
+    assert not (tmp_path / "source.jpg").exists()
+    assert window.progress.maximum() == 1

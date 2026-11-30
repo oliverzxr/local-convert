@@ -1,7 +1,52 @@
 """In-app copy for English and Brazilian Portuguese."""
 
 EN = {
-    "subtitle": "Batch image conversion",
+    "selection_only": "Convert selected rows only",
+    "category": "Category",
+    "pdf": "PDF",
+    "documents": "Documents",
+    "tables": "Spreadsheets",
+    "audio": "Audio",
+    "video": "Video",
+    "slides": "Presentations",
+    "dpi": "DPI",
+    "pages": "Pages",
+    "pages_hint": "All pages",
+    "pages_tip": "Use 1,3-5 to select pages or frames in each file.",
+    "bitrate": "Bitrate",
+    "merge": "Merge images into one PDF",
+    "no_common": (
+        "No compatible output for this queue. Check error details or group files with a "
+        "shared target."
+    ),
+    "images_pdf": (
+        "PDF includes all selected pages or frames. Transparency becomes white and images "
+        "are re-encoded."
+    ),
+    "image_tradeoffs": "The output can change quality, colors or transparency.",
+    "incompatible": "This format or conversion pair is unsupported.",
+    "password": "The file is encrypted or protected by a password.",
+    "page_range": "The page or frame range is invalid for this file.",
+    "no_text": "No extractable text. Scanned pages require OCR.",
+    "resource_limit": "The file, page, output or conversion exceeds a resource limit.",
+    "unsafe_content": "External references or active content are blocked.",
+    "media_required": "FFmpeg and FFprobe are required. Configure a local installation.",
+    "media_stream": "The file has no compatible audio or video stream.",
+    "timeout": "The local conversion exceeded its time limit.",
+    "encoding": "The source text must use UTF-8.",
+    "pdf_archive": "One image per selected page. Multiple pages produce a ZIP archive.",
+    "pdf_content": "Interactive elements, document structure or source metadata can be lost.",
+    "text_layout": "Text only. Layout, images, interactive elements and animations are discarded.",
+    "table_formulas": (
+        "Cell values and formulas become text. Styling is discarded. Extra sheets go into a "
+        "ZIP for CSV/TSV."
+    ),
+    "media_tracks": (
+        "Only the first compatible audio and video streams are used. Other tracks and "
+        "metadata are removed."
+    ),
+    "grouped_pdf": "Included in the merged PDF in queue order.",
+    "subtitle": "Batch file conversion",
     "queue": "File queue",
     "privacy": "Local & private",
     "privacy_tip": "Processing happens on this device without uploads or telemetry.",
@@ -9,8 +54,8 @@ EN = {
     "add_folder": "Add folder",
     "remove": "Remove selected",
     "clear": "Clear",
-    "drop": "Drop images or folders here",
-    "drop_hint": "or click to select images",
+    "drop": "Drop files or folders here",
+    "drop_hint": "or click to select files",
     "name": "File",
     "format": "Format",
     "original": "Original",
@@ -31,7 +76,10 @@ EN = {
     "unexpected": "The job stopped after an unexpected error.",
     "ready": "{count} in queue",
     "select_all_types": "All files",
-    "images": "Supported images",
+    "images": "Images",
+    "files_filter": "Supported files",
+    "pdf_raster_limit": "Page exceeds 20 MP or 16,383 px per side. Lower the DPI.",
+    "text_pdf": "PDF (text only)",
     "waiting": "Queued",
     "cancelled": "Cancelled",
     "cancelling": "Cancelling after the current codec operation…",
@@ -59,11 +107,11 @@ EN = {
     "temporary_left": "The output is ready. A temporary file could not be removed.",
     "tiff_metadata": "TIFF tags, including any georeferencing, were discarded.",
     "unrecognized": "Unsupported format or unreadable image header.",
-    "invalid": "The image is damaged or uses unsupported encoding.",
+    "invalid": "The file is damaged or uses unsupported encoding.",
     "limit": "This input exceeds a size or memory limit (60 MP, 32,768 px per side, 512 MiB).",
     "tiff_limit": "TIFF supports up to 1 GP, 100,000 px per side and 4 GiB.",
     "jpeg_limit": "JPEG supports up to 65,500 px per side. Resize or choose TIFF or PNG.",
-    "raster_output_limit": "WebP and BMP from large TIFFs require an output of at most 16 MP. "
+    "raster_output_limit": "This format accepts up to 16 MP when converting a large TIFF. "
     "Resize or choose TIFF, PNG or JPEG.",
     "tiff_layout": "This TIFF layout needs more memory. Resize the output or use a tiled TIFF.",
     "tiff_process": "Unable to finish the TIFF conversion. Check the source and destination space.",
@@ -79,7 +127,54 @@ EN = {
 }
 
 PT = {
-    "subtitle": "Conversão de imagens em lote",
+    "selection_only": "Converter só a seleção",
+    "category": "Categoria",
+    "pdf": "PDF",
+    "documents": "Documentos",
+    "tables": "Planilhas",
+    "audio": "Áudio",
+    "video": "Vídeo",
+    "slides": "Apresentações",
+    "dpi": "DPI",
+    "pages": "Páginas",
+    "pages_hint": "Todas as páginas",
+    "pages_tip": "Use 1,3-5 para selecionar páginas ou quadros em cada arquivo.",
+    "bitrate": "Taxa de bits",
+    "merge": "Unir imagens em um PDF",
+    "no_common": (
+        "A fila não tem uma saída compatível. Confira os erros ou agrupe arquivos com um "
+        "destino comum."
+    ),
+    "images_pdf": (
+        "O PDF inclui as páginas ou quadros selecionados. A transparência vira branco e as "
+        "imagens são recodificadas."
+    ),
+    "image_tradeoffs": "A saída pode alterar qualidade, cores ou transparência.",
+    "incompatible": "Formato ou combinação de conversão incompatível.",
+    "password": "O arquivo está criptografado ou protegido por senha.",
+    "page_range": "O intervalo de páginas ou quadros é inválido para este arquivo.",
+    "no_text": "Nenhum texto extraível. Páginas digitalizadas exigem OCR.",
+    "resource_limit": "O arquivo, a página, a saída ou a conversão excedeu um limite de recursos.",
+    "unsafe_content": "Referências externas ou conteúdo ativo foram bloqueados.",
+    "media_required": "FFmpeg e FFprobe são necessários. Configure uma instalação local.",
+    "media_stream": "O arquivo não contém uma faixa de áudio ou vídeo compatível.",
+    "timeout": "A conversão local excedeu o limite de tempo.",
+    "encoding": "O texto de origem precisa estar em UTF-8.",
+    "pdf_archive": "Uma imagem por página selecionada. Várias páginas geram um ZIP.",
+    "pdf_content": "Elementos interativos, estrutura do documento ou metadados podem ser perdidos.",
+    "text_layout": (
+        "Somente texto. Layout, imagens, elementos interativos e animações são descartados."
+    ),
+    "table_formulas": (
+        "Valores e fórmulas viram texto. A formatação é descartada. Várias abas geram ZIP "
+        "em CSV/TSV."
+    ),
+    "media_tracks": (
+        "A saída usa a primeira faixa compatível de áudio e vídeo. As demais faixas e "
+        "metadados são descartados."
+    ),
+    "grouped_pdf": "Incluído no PDF unificado na ordem da fila.",
+    "subtitle": "Conversão de arquivos em lote",
     "queue": "Fila de arquivos",
     "privacy": "Local e privado",
     "privacy_tip": "O processamento ocorre neste dispositivo, sem upload ou telemetria.",
@@ -87,8 +182,8 @@ PT = {
     "add_folder": "Adicionar pasta",
     "remove": "Remover seleção",
     "clear": "Limpar",
-    "drop": "Solte imagens ou pastas aqui",
-    "drop_hint": "ou clique para selecionar imagens",
+    "drop": "Solte arquivos ou pastas aqui",
+    "drop_hint": "ou clique para selecionar arquivos",
     "name": "Arquivo",
     "format": "Formato",
     "original": "Original",
@@ -109,7 +204,10 @@ PT = {
     "unexpected": "A operação parou após um erro inesperado.",
     "ready": "{count} na fila",
     "select_all_types": "Todos os arquivos",
-    "images": "Imagens compatíveis",
+    "images": "Imagens",
+    "files_filter": "Arquivos compatíveis",
+    "pdf_raster_limit": "Página acima de 20 MP ou 16.383 px por lado. Reduza o DPI.",
+    "text_pdf": "PDF (somente texto)",
     "waiting": "Na fila",
     "cancelled": "Cancelado",
     "cancelling": "Cancelando após a etapa atual do codec…",
@@ -137,12 +235,12 @@ PT = {
     "temporary_left": "A saída está pronta. Um arquivo temporário ficou na pasta de destino.",
     "tiff_metadata": "As tags TIFF foram descartadas, incluindo eventual georreferenciamento.",
     "unrecognized": "Formato incompatível ou cabeçalho de imagem ilegível.",
-    "invalid": "A imagem está danificada ou usa codificação incompatível.",
+    "invalid": "O arquivo está danificado ou usa codificação incompatível.",
     "limit": "A entrada excede o limite de memória ou tamanho "
     "(60 MP, 32.768 px por lado, 512 MiB).",
     "tiff_limit": "TIFF aceita até 1 GP, 100.000 px por lado e 4 GiB.",
     "jpeg_limit": "JPEG aceita até 65.500 px por lado. Redimensione ou escolha TIFF ou PNG.",
-    "raster_output_limit": "WebP e BMP a partir de TIFFs grandes exigem saída de até 16 MP. "
+    "raster_output_limit": "Este formato exige saída de até 16 MP ao converter um TIFF grande. "
     "Redimensione ou escolha TIFF, PNG ou JPEG.",
     "tiff_layout": "Este TIFF exige blocos menores ou uma saída menor para corrigir a orientação.",
     "tiff_process": "A conversão do TIFF falhou. Verifique a origem e o espaço no destino.",

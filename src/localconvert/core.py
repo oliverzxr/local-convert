@@ -6,15 +6,23 @@ import os
 import stat
 import warnings
 from collections.abc import Callable, Iterable, Iterator
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from enum import Enum, StrEnum, auto
+from importlib import import_module
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Event
 from typing import BinaryIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError, features
+
+with suppress(ImportError, OSError):
+    heif = import_module("pillow_heif")
+    heif.register_heif_opener(thumbnails=False, depth_images=False, decode_threads=2)
+
+with suppress(ImportError, OSError):
+    import_module("pillow_jxl")
 
 MAX_PIXELS = 60_000_000
 MAX_SIDE = 32_768
@@ -34,14 +42,47 @@ class Format(StrEnum):
     TIFF = "TIFF"
     WEBP = "WEBP"
     BMP = "BMP"
+    GIF = "GIF"
+    ICO = "ICO"
+    AVIF = "AVIF"
+    JPEG2000 = "JPEG2000"
+    TGA = "TGA"
+    PPM = "PPM"
+    PGM = "PGM"
+    HEIF = "HEIF"
+    JXL = "JXL"
 
     @property
     def extension(self) -> str:
-        return ".jpg" if self is Format.JPEG else f".{self.value.lower()}"
+        return {
+            Format.JPEG: ".jpg",
+            Format.JPEG2000: ".jp2",
+            Format.HEIF: ".heic",
+        }.get(self, f".{self.value.lower()}")
+
+    @property
+    def pillow_name(self) -> str:
+        return "PPM" if self is Format.PGM else self.value
 
 
-INPUT_FORMATS = [format_.value for format_ in Format]
-IMAGE_SUFFIXES = {format_.extension for format_ in Format} | {".jpeg", ".jpe", ".tif"}
+BASE_FORMATS = (Format.JPEG, Format.PNG, Format.TIFF, Format.WEBP, Format.BMP)
+STREAM_FORMATS = (Format.JPEG, Format.PNG, Format.TIFF)
+OPAQUE_FORMATS = (Format.JPEG, Format.BMP, Format.PPM, Format.PGM)
+Image.init()
+INPUT_FORMATS = sorted(
+    {format_.pillow_name for format_ in Format if format_.pillow_name in Image.OPEN}
+)
+IMAGE_SUFFIXES = {format_.extension for format_ in Format} | {
+    ".jpeg",
+    ".jpe",
+    ".tif",
+    ".j2k",
+    ".j2c",
+    ".heif",
+    ".heics",
+    ".heifs",
+    ".pnm",
+}
 SAFE_MODES = {"1", "L", "LA", "P", "PA", "RGB", "RGBA", "RGBX", "CMYK", "YCbCr"}
 
 
@@ -60,6 +101,17 @@ class Issue(Enum):
     READ = auto()
     WRITE = auto()
     CODEC = auto()
+    INCOMPATIBLE = auto()
+    PASSWORD = auto()
+    PAGE_RANGE = auto()
+    PDF_RASTER_LIMIT = auto()
+    NO_TEXT = auto()
+    RESOURCE_LIMIT = auto()
+    UNSAFE_CONTENT = auto()
+    MEDIA_REQUIRED = auto()
+    MEDIA_STREAM = auto()
+    TIMEOUT = auto()
+    ENCODING = auto()
 
 
 class Notice(Enum):
@@ -68,6 +120,12 @@ class Notice(Enum):
     COLOR_CONVERSION = auto()
     TIFF_METADATA = auto()
     TEMPORARY_LEFT = auto()
+    PDF_ARCHIVE = auto()
+    PDF_CONTENT = auto()
+    TEXT_LAYOUT = auto()
+    TABLE_FORMULAS = auto()
+    MEDIA_TRACKS = auto()
+    GROUPED_PDF = auto()
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,14 +155,16 @@ class Options:
                 return {"quality": self.quality, "method": 4}
             case Format.TIFF:
                 return {"compression": "tiff_adobe_deflate" if self.tiff_deflate else "raw"}
-            case Format.BMP:
+            case Format.AVIF | Format.HEIF | Format.JXL:
+                return {"quality": self.quality}
+            case _:
                 return {}
 
 
 @dataclass(frozen=True, slots=True)
 class Result:
     source: Path
-    original_format: Format | None = None
+    original_format: str | None = None
     original_bytes: int | None = None
     output: Path | None = None
     output_bytes: int | None = None
@@ -133,7 +193,12 @@ class Summary:
 
 
 def output_formats() -> tuple[Format, ...]:
-    return tuple(format_ for format_ in Format if format_ is not Format.WEBP or has_webp())
+    Image.init()
+    return tuple(
+        format_
+        for format_ in Format
+        if format_ is not Format.ICO and format_.pillow_name in Image.SAVE
+    )
 
 
 def has_webp() -> bool:
@@ -144,7 +209,9 @@ def has_tiff_deflate() -> bool:
     return features.check_codec("libtiff")
 
 
-def discover(paths: Iterable[Path], on_error: Callable[[Path], None]) -> Iterator[Path]:
+def discover(
+    paths: Iterable[Path], on_error: Callable[[Path], None], suffixes: set[str] = IMAGE_SUFFIXES
+) -> Iterator[Path]:
     """Include explicit files and likely images immediately inside selected folders."""
     for path in paths:
         try:
@@ -155,7 +222,7 @@ def discover(paths: Iterable[Path], on_error: Callable[[Path], None]) -> Iterato
                 children = [
                     Path(entry.path)
                     for entry in entries
-                    if Path(entry.name).suffix.lower() in IMAGE_SUFFIXES
+                    if Path(entry.name).suffix.lower() in suffixes
                     and entry.is_file(follow_symlinks=False)
                 ]
             yield from sorted(children, key=lambda child: (child.name.casefold(), child.name))
@@ -182,14 +249,14 @@ def _check_image(image: Image.Image, file_header: bytes) -> None:
         bits = image.tag_v2.get(258, (1,))
         if (bits if isinstance(bits, int) else max(bits)) > 8:
             raise ConversionError(Issue.PIXEL_MODE)
-    if image.mode not in SAFE_MODES:
+    if image.info.get("bit_depth", 8) > 8 or image.mode not in SAFE_MODES:
         raise ConversionError(Issue.PIXEL_MODE)
 
 
 def _prepare(image: Image.Image, options: Options, notices: list[Notice]) -> Image.Image:
     ImageOps.exif_transpose(image, in_place=True)
     alpha = image.has_transparency_data
-    if alpha and options.format in (Format.JPEG, Format.BMP):
+    if alpha and options.format in OPAQUE_FORMATS:
         rgba = image if image.mode == "RGBA" else image.convert("RGBA")
         try:
             prepared = Image.new("RGB", rgba.size, "white")
@@ -199,11 +266,17 @@ def _prepare(image: Image.Image, options: Options, notices: list[Notice]) -> Ima
             if rgba is not image:
                 rgba.close()
         notices.append(Notice.WHITE_BACKGROUND)
+        if options.format is Format.PGM:
+            grayscale = prepared.convert("L")
+            prepared.close()
+            prepared = grayscale
     else:
         if image.mode in {"CMYK", "YCbCr"}:
             notices.append(Notice.COLOR_CONVERSION)
         mode = "RGBA" if alpha else "L" if image.mode in {"1", "L"} else "RGB"
-        if mode == "L" and options.format in (Format.BMP, Format.WEBP):
+        if options.format is Format.PGM:
+            mode = "L"
+        elif mode == "L" and options.format in (Format.BMP, Format.WEBP, Format.PPM):
             mode = "RGB"
         if mode != image.mode:
             prepared = image.convert(mode)
@@ -216,11 +289,10 @@ def _prepare(image: Image.Image, options: Options, notices: list[Notice]) -> Ima
 
 
 def _publish(
-    temporary: Path, destination: Path, source: Path, format_: Format, cancelled: Event
+    temporary: Path, destination: Path, source: Path, extension: str, cancelled: Event
 ) -> Path | None:
     """Publish a complete file without replacing even an externally created path."""
     number = 1
-    extension = format_.extension
     while not cancelled.is_set():
         suffix = "" if number == 1 else f" ({number})"
         # Leave room for a suffix on common 255-byte/U16 filesystem components.
@@ -245,7 +317,7 @@ def _publish(
 def _write_output(
     source: Path,
     destination: Path,
-    options: Options,
+    extension: str,
     cancelled: Event,
     notices: list[Notice],
     encode: Callable[[BinaryIO], None],
@@ -260,7 +332,7 @@ def _write_output(
             encode(file)
             file.flush()
             size = os.fstat(file.fileno()).st_size
-        published = _publish(temporary, destination, source, options.format, cancelled)
+        published = _publish(temporary, destination, source, extension, cancelled)
         if published is None:
             return None
         if os.name == "nt":
@@ -303,9 +375,11 @@ def _convert_pillow(
             prepared.thumbnail((options.max_side, options.max_side), Image.Resampling.LANCZOS)
 
         def encode(file: BinaryIO) -> None:
-            prepared.save(file, format=options.format.value, **options.encoder_options())
+            prepared.save(file, format=options.format.pillow_name, **options.encoder_options())
 
-        return _write_output(source, destination, options, cancelled, notices, encode)
+        return _write_output(
+            source, destination, options.format.extension, cancelled, notices, encode
+        )
     finally:
         if prepared is not image:
             prepared.close()
@@ -318,12 +392,18 @@ def _check_output_side(side: int, format_: Format) -> None:
         raise ConversionError(Issue.JPEG_LIMIT)
 
 
+def detected_image_format(image: Image.Image, header: bytes) -> Format:
+    if image.format == "PPM" and header.startswith((b"P2", b"P5")):
+        return Format.PGM
+    return Format(image.format)
+
+
 def _has_encoder(options: Options) -> bool:
     if options.format is Format.WEBP:
         return has_webp()
     if options.format is Format.TIFF and options.tiff_deflate:
         return has_tiff_deflate()
-    return True
+    return options.format in output_formats()
 
 
 def convert_one(
@@ -380,7 +460,7 @@ def convert_one(
                         use_vips = True
                     else:
                         with image:
-                            original_format = Format(image.format)
+                            original_format = detected_image_format(image, header)
                             use_vips = is_tiff and (
                                 max(image.size) > MAX_SIDE
                                 or image.width * image.height > MAX_PIXELS

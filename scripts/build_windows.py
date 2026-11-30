@@ -25,6 +25,12 @@ def main() -> None:
             "--windowed",
             "--noupx",
             "--hidden-import=_libvips",
+            "--collect-all=pypdfium2_raw",
+            "--collect-data=pypdfium2",
+            "--collect-data=docx",
+            "--collect-data=pptx",
+            "--exclude-module=pillow_heif",
+            "--exclude-module=pillow_jxl",
             "--name",
             "LocalConvert",
             "--specpath",
@@ -49,11 +55,40 @@ def main() -> None:
     for notice in (ROOT / "licenses").iterdir():
         if notice.is_file():
             copy2(notice, notices / notice.name)
-    for name in ("Pillow", "PyInstaller", "pyvips", "pyvips-binary", "cffi", "pycparser"):
+    packages = (
+        "Pillow",
+        "PyInstaller",
+        "pyvips",
+        "pyvips-binary",
+        "cffi",
+        "pycparser",
+        "pypdfium2",
+        "pypdf",
+        "reportlab",
+        "python-docx",
+        "python-pptx",
+        "lxml",
+        "openpyxl",
+        "striprtf",
+        "defusedxml",
+        "et-xmlfile",
+        "xlsxwriter",
+        "charset-normalizer",
+        "typing-extensions",
+        "PySide6-Essentials",
+        "shiboken6",
+    )
+    for name in packages:
         installed = distribution(name)
         for entry in installed.files or ():
-            if "licenses" in entry.parts and Path(entry.name).suffix != ".py":
-                copy2(installed.locate_file(entry), notices / f"{name}-{entry.name}")
+            if entry.name.lower().startswith(("license", "copying", "copyright", "notice")) or (
+                "licenses" in entry.parts
+            ):
+                source = installed.locate_file(entry)
+                if source.is_file() and ".." not in entry.parts:
+                    destination = notices / name / Path(*entry.parts[1:])
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    copy2(source, destination)
 
     python = Path(sys.base_prefix)
     for candidate in (

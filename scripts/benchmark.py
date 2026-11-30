@@ -14,7 +14,7 @@ from threading import Event
 from time import perf_counter
 
 from localconvert import core
-from localconvert.core import Format, Options, Summary, convert_batch
+from localconvert.core import Format, Options, Summary, convert_batch, output_formats
 
 PRESETS = {
     50: (10_000, 5_000),
@@ -164,7 +164,7 @@ def main() -> None:
     parser.add_argument("--megapixels", type=int, nargs="+", choices=PRESETS)
     parser.add_argument("--count", type=int)
     parser.add_argument("--repeat", type=int, default=3)
-    parser.add_argument("--format", type=Format, choices=list(Format), default=Format.JPEG)
+    parser.add_argument("--format", type=Format, choices=output_formats(), default=Format.JPEG)
     parser.add_argument("--quality", type=int, choices=range(1, 101), default=85, metavar="1-100")
     parser.add_argument("--compare", action="store_true")
     args = parser.parse_args()
