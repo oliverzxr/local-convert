@@ -6,10 +6,22 @@ import os
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QLocale, Qt, Slot
-from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QIcon, QKeySequence, QShortcut
+from PySide6.QtCore import QLocale, QSize, Qt, QUrl, Slot
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QCloseEvent,
+    QColor,
+    QDesktopServices,
+    QDragEnterEvent,
+    QDropEvent,
+    QIcon,
+    QKeySequence,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QComboBox,
     QFileDialog,
@@ -20,13 +32,17 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMenu,
+    QMessageBox,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QSpinBox,
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -41,10 +57,12 @@ from .core import (
     Summary,
     has_tiff_deflate,
 )
+from .icons import file_type_icon, settings_icon, theme_icon, upload_icon
 from .jobs import ConversionJob, ScanJob
 from .media import AUDIO
 from .registry import CATEGORIES, DOC_IDS, FILES, IMAGE_IDS, SLIDE_IDS, SUFFIXES, Probe, targets
 from .strings import TRANSLATIONS
+from .theme import SPACING, THEMES, apply_theme
 
 HEADERS = ("name", "format", "original", "output", "status")
 
@@ -75,11 +93,13 @@ def plain_tooltip(text: str) -> str:
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
+        self.theme_mode = "dark"
+        apply_theme(QApplication.instance(), self.theme_mode)
         self.setWindowTitle("LocalConvert")
         self.setWindowIcon(QIcon(str(asset_path("localconvert.png"))))
         self.setAcceptDrops(True)
         self.resize(1080, 700)
-        self.setMinimumSize(940, 640)
+        self.setMinimumSize(980, 640)
 
         self.language = "pt_BR" if QLocale.system().name().startswith("pt") else "en"
         self.locale = QLocale(self.language)
@@ -99,13 +119,21 @@ class MainWindow(QMainWindow):
         root.setObjectName("workspace")
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(26, 20, 26, 20)
-        layout.setSpacing(15)
+        layout.setContentsMargins(SPACING["xl"], SPACING["md"], SPACING["xl"], SPACING["md"])
+        layout.setSpacing(SPACING["sm"])
         layout.addLayout(self._build_header())
         layout.addWidget(rule())
+        intro = QVBoxLayout()
+        intro.setSpacing(1)
+        self.workspace_title = QLabel()
+        self.workspace_title.setObjectName("workspaceTitle")
+        self.workspace_hint = muted()
+        intro.addWidget(self.workspace_title)
+        intro.addWidget(self.workspace_hint)
+        layout.addLayout(intro)
         content = QHBoxLayout()
-        content.setSpacing(17)
-        content.addLayout(self._build_queue(), 1)
+        content.setSpacing(SPACING["md"])
+        content.addWidget(self._build_queue(), 1)
         content.addWidget(self._build_settings())
         layout.addLayout(content, 1)
         layout.addWidget(rule())
@@ -118,35 +146,70 @@ class MainWindow(QMainWindow):
 
     def _build_header(self) -> QHBoxLayout:
         row = QHBoxLayout()
+        row.setSpacing(SPACING["sm"])
         self.brand_icon = QLabel()
         self.brand_icon.setObjectName("brandIcon")
-        self.brand_icon.setPixmap(QIcon(str(asset_path("localconvert.png"))).pixmap(38, 38))
+        self.brand_icon.setPixmap(QIcon(str(asset_path("localconvert.png"))).pixmap(36, 36))
         self.brand_icon.setAccessibleName("LocalConvert")
         row.addWidget(self.brand_icon)
-        row.addSpacing(4)
         title = QLabel("LocalConvert")
         title.setObjectName("title")
         self.subtitle = muted()
         titles = QVBoxLayout()
-        titles.setSpacing(2)
+        titles.setSpacing(1)
         titles.addWidget(title)
         titles.addWidget(self.subtitle)
         row.addLayout(titles)
         row.addStretch()
         self.privacy = muted()
+        self.privacy.setObjectName("privacy")
         row.addWidget(self.privacy)
-        row.addSpacing(8)
+        row.addSpacing(SPACING["xs"])
+        self.theme_button = QToolButton()
+        self.theme_button.setObjectName("themeToggle")
+        self.theme_button.setIcon(theme_icon(self.theme_mode))
+        self.theme_button.setIconSize(QSize(18, 18))
+        self.theme_button.setAccessibleName(self.t("toggle_theme"))
+        self.theme_button.setToolTip(self.t("toggle_theme"))
+        row.addWidget(self.theme_button)
+        self.settings_button = QToolButton()
+        self.settings_button.setObjectName("settingsMenu")
+        self.settings_button.setIcon(settings_icon(self.theme_mode))
+        self.settings_button.setIconSize(QSize(18, 18))
+        self.settings_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.settings_menu = QMenu(self.settings_button)
+        self.appearance_menu = self.settings_menu.addMenu("")
+        self.appearance_group = QActionGroup(self)
+        self.appearance_group.setExclusive(True)
+        self.dark_action = QAction(self)
+        self.dark_action.setCheckable(True)
+        self.light_action = QAction(self)
+        self.light_action.setCheckable(True)
+        for action in (self.dark_action, self.light_action):
+            self.appearance_group.addAction(action)
+            self.appearance_menu.addAction(action)
+        self.dark_action.setChecked(True)
+        self.about_action = self.settings_menu.addAction("")
+        self.settings_button.setMenu(self.settings_menu)
+        self.settings_button.setAccessibleName(self.t("settings_menu"))
+        self.settings_button.setToolTip(self.t("settings_menu"))
+        row.addWidget(self.settings_button)
         self.languages = QComboBox()
         self.languages.setAccessibleName("Idioma / Language")
-        self.languages.addItem("Português (Brasil)", "pt_BR")
+        self.languages.addItem("Português (BR)", "pt_BR")
         self.languages.addItem("English", "en")
         self.languages.setCurrentIndex(self.languages.findData(self.language))
+        self.languages.setMinimumWidth(120)
         row.addWidget(self.languages)
         return row
 
-    def _build_queue(self) -> QVBoxLayout:
-        queue = QVBoxLayout()
-        queue.setSpacing(9)
+    def _build_queue(self) -> QFrame:
+        self.queue_panel = QFrame()
+        self.queue_panel.setObjectName("queuePanel")
+        self.queue_panel.setMinimumWidth(580)
+        queue = QVBoxLayout(self.queue_panel)
+        queue.setContentsMargins(SPACING["lg"], SPACING["md"], SPACING["lg"], SPACING["md"])
+        queue.setSpacing(SPACING["sm"])
         heading = QHBoxLayout()
         self.queue_title = section()
         self.queue_count = muted()
@@ -155,31 +218,45 @@ class MainWindow(QMainWindow):
         heading.addWidget(self.queue_count)
         queue.addLayout(heading)
         toolbar = QHBoxLayout()
-        toolbar.setSpacing(6)
+        toolbar.setSpacing(SPACING["sm"])
         self.add_files = QPushButton()
         self.add_folder = QPushButton()
         self.remove = QPushButton()
         self.clear = QPushButton()
+        self.add_files.setObjectName("secondary")
+        self.add_folder.setObjectName("secondary")
+        self.remove.setObjectName("secondary")
+        self.clear.setObjectName("secondary")
         for button in (self.add_files, self.add_folder, self.remove, self.clear):
             toolbar.addWidget(button)
-        toolbar.addStretch()
+        toolbar.addSpacing(4)
+        self.selection_only = QCheckBox()
+        self.selection_only.setVisible(False)
+        toolbar.addWidget(self.selection_only)
         queue.addLayout(toolbar)
 
         self.table = QTableWidget(0, len(HEADERS))
-        self.table.setAlternatingRowColors(True)
+        self.table.setAlternatingRowColors(False)
         self.table.setShowGrid(False)
+        self.table.setWordWrap(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.verticalHeader().hide()
-        self.table.verticalHeader().setDefaultSectionSize(32)
+        self.table.verticalHeader().setDefaultSectionSize(45)
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for column, width in enumerate((64, 80, 80, 150), start=1):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
+        for column, width in enumerate((68, 86, 100, 112), start=1):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
             header.resizeSection(column, width)
-        self.drop = QPushButton()
+        self.drop = QToolButton()
         self.drop.setObjectName("drop")
+        self.drop.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        self.drop.setIcon(upload_icon(self.theme_mode))
+        self.drop.setIconSize(QSize(38, 38))
         self.drop.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.drop.setAccessibleName(self.t("drop"))
         self.queue_stack = QStackedWidget()
         self.queue_stack.addWidget(self.drop)
         self.queue_stack.addWidget(self.table)
@@ -191,20 +268,25 @@ class MainWindow(QMainWindow):
         self.details.setWordWrap(True)
         self.details.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         queue.addWidget(self.details)
-        return queue
+        return self.queue_panel
 
     def _build_settings(self) -> QFrame:
         panel = QFrame()
         panel.setObjectName("sidebar")
-        panel.setFixedWidth(286)
+        panel.setFixedWidth(320)
+        panel.setMinimumWidth(320)
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(16, 15, 16, 15)
-        layout.setSpacing(11)
+        layout.setContentsMargins(SPACING["lg"], SPACING["md"], SPACING["lg"], SPACING["md"])
+        layout.setSpacing(SPACING["sm"])
         self.settings_title = section()
         layout.addWidget(self.settings_title)
+        self.settings_hint = muted()
+        layout.addWidget(self.settings_hint)
 
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        form.setVerticalSpacing(SPACING["sm"])
+        form.setHorizontalSpacing(SPACING["md"])
         self.category_label = QLabel()
         self.category = QComboBox()
         self.category_label.setBuddy(self.category)
@@ -237,63 +319,85 @@ class MainWindow(QMainWindow):
             self.option_stack.addWidget(widget)
         form.addRow(self.option_label, self.option_stack)
 
+        self.options_form = form
+        layout.addLayout(form)
+        self.advanced_toggle = QToolButton()
+        self.advanced_toggle.setObjectName("advancedToggle")
+        self.advanced_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.advanced_toggle.setCheckable(True)
+        self.advanced_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        layout.addWidget(self.advanced_toggle)
+        self.advanced_panel = QWidget()
+        advanced_layout = QVBoxLayout(self.advanced_panel)
+        advanced_layout.setContentsMargins(0, 0, 0, 0)
+        advanced_layout.setSpacing(7)
+        self.advanced_form = QFormLayout()
+        self.advanced_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self.advanced_form.setVerticalSpacing(SPACING["sm"])
+        self.advanced_form.setHorizontalSpacing(SPACING["md"])
         self.dpi_label = QLabel()
         self.dpi = QSpinBox()
         self.dpi.setRange(36, 600)
         self.dpi.setValue(150)
         self.dpi_label.setBuddy(self.dpi)
-        form.addRow(self.dpi_label, self.dpi)
+        self.advanced_form.addRow(self.dpi_label, self.dpi)
         self.pages_label = QLabel()
         self.pages = QLineEdit()
         self.pages.setMaxLength(200)
         self.pages_label.setBuddy(self.pages)
-        form.addRow(self.pages_label, self.pages)
+        self.advanced_form.addRow(self.pages_label, self.pages)
         self.bitrate_label = QLabel()
         self.bitrate = QSpinBox()
         self.bitrate.setRange(64, 320)
         self.bitrate.setValue(192)
         self.bitrate.setSuffix(" kb/s")
         self.bitrate_label.setBuddy(self.bitrate)
-        form.addRow(self.bitrate_label, self.bitrate)
-        self.options_form = form
-        layout.addLayout(form)
+        self.advanced_form.addRow(self.bitrate_label, self.bitrate)
+        advanced_layout.addLayout(self.advanced_form)
         self.merge = QCheckBox()
-        layout.addWidget(self.merge)
-        self.selection_only = QCheckBox()
-        layout.addWidget(self.selection_only)
-
+        advanced_layout.addWidget(self.merge)
         self.lossless = QCheckBox()
-        layout.addWidget(self.lossless)
+        advanced_layout.addWidget(self.lossless)
         self.resize_check = QCheckBox()
         self.max_side = QSpinBox()
         self.max_side.setRange(1, MAX_TIFF_SIDE)
         self.max_side.setValue(2400)
         self.max_side.setSuffix(" px")
-        resize_row = QHBoxLayout()
-        resize_row.addWidget(self.resize_check, 1)
-        resize_row.addWidget(self.max_side)
-        layout.addLayout(resize_row)
+        self.advanced_form.addRow(self.resize_check, self.max_side)
+        self.advanced_panel.hide()
+        layout.addWidget(self.advanced_panel)
 
-        layout.addSpacing(3)
         layout.addWidget(rule())
         self.destination_label = QLabel()
         self.destination_text = QLineEdit()
         self.destination_text.setReadOnly(True)
         self.destination_label.setBuddy(self.destination_text)
         self.choose = QPushButton()
+        self.choose.setObjectName("secondary")
         destination_row = QHBoxLayout()
+        destination_row.setSpacing(6)
         destination_row.addWidget(self.destination_text, 1)
         destination_row.addWidget(self.choose)
         layout.addWidget(self.destination_label)
         layout.addLayout(destination_row)
+        self.open_destination = QPushButton()
+        self.open_destination.setObjectName("secondary")
+        layout.addWidget(self.open_destination)
         self.notice = QLabel()
         self.notice.setObjectName("notice")
         self.notice.setTextFormat(Qt.TextFormat.PlainText)
         self.notice.setWordWrap(True)
         layout.addWidget(self.notice)
         layout.addStretch()
+        scroll = QScrollArea()
+        scroll.setObjectName("settingsScroll")
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setMinimumWidth(320)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(panel)
         self.settings = panel
-        return panel
+        return scroll
 
     def _build_footer(self) -> QHBoxLayout:
         footer = QHBoxLayout()
@@ -319,23 +423,33 @@ class MainWindow(QMainWindow):
 
     def _connect_controls(self) -> None:
         self.languages.currentIndexChanged.connect(self._change_language)
+        self.theme_button.clicked.connect(self._toggle_theme)
+        self.dark_action.triggered.connect(lambda: self._set_theme("dark"))
+        self.light_action.triggered.connect(lambda: self._set_theme("light"))
+        self.about_action.triggered.connect(self._show_about)
         self.add_files.clicked.connect(self._select_files)
         self.drop.clicked.connect(self._select_files)
         self.add_folder.clicked.connect(self._select_folder)
         self.remove.clicked.connect(self._remove_selected)
         self.clear.clicked.connect(self._clear_queue)
         self.choose.clicked.connect(self._choose_destination)
+        self.open_destination.clicked.connect(self._open_destination)
         self.convert.clicked.connect(self._start_batch)
         self.cancel.clicked.connect(self._cancel_batch)
         self.category.currentIndexChanged.connect(self._update_formats)
         self.formats.currentIndexChanged.connect(self._update_settings)
         self.lossless.toggled.connect(self._update_settings)
         self.resize_check.toggled.connect(self._update_settings)
+        self.advanced_toggle.toggled.connect(self._toggle_advanced)
         self.table.itemSelectionChanged.connect(self._selection_changed)
+        self.table.customContextMenuRequested.connect(self._show_row_menu)
+        self.table.cellDoubleClicked.connect(self._open_output_row)
         self.selection_only.toggled.connect(self._refresh_targets)
         self.remove_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Delete), self.table)
         self.remove_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self.remove_shortcut.activated.connect(self._remove_selected)
+        self.add_shortcut = QShortcut(QKeySequence("Ctrl+O"), self)
+        self.add_shortcut.activated.connect(self._select_files)
 
     @Slot()
     def _change_language(self) -> None:
@@ -344,6 +458,8 @@ class MainWindow(QMainWindow):
         self._translate()
 
     def _translate(self) -> None:
+        self.workspace_title.setText(self.t("workspace_title"))
+        self.workspace_hint.setText(self.t("workspace_hint"))
         for widget, key in (
             (self.subtitle, "subtitle"),
             (self.privacy, "privacy"),
@@ -352,7 +468,8 @@ class MainWindow(QMainWindow):
             (self.add_folder, "add_folder"),
             (self.remove, "remove"),
             (self.clear, "clear"),
-            (self.settings_title, "settings"),
+            (self.settings_title, "output_settings"),
+            (self.settings_hint, "output_hint"),
             (self.format_label, "format"),
             (self.category_label, "category"),
             (self.dpi_label, "dpi"),
@@ -364,11 +481,23 @@ class MainWindow(QMainWindow):
             (self.resize_check, "resize"),
             (self.destination_label, "destination"),
             (self.choose, "choose"),
+            (self.open_destination, "open_destination"),
             (self.cancel, "cancel"),
             (self.convert, "convert"),
             (self.no_compression, "no_compression"),
         ):
             widget.setText(self.t(key))
+        self.advanced_toggle.setText(
+            self.t("advanced_hide" if self.advanced_toggle.isChecked() else "advanced")
+        )
+        self.appearance_menu.setTitle(self.t("appearance"))
+        self.dark_action.setText(self.t("theme_dark"))
+        self.light_action.setText(self.t("theme_light"))
+        self.about_action.setText(self.t("about"))
+        self.settings_button.setAccessibleName(self.t("settings_menu"))
+        self.settings_button.setToolTip(self.t("settings_menu"))
+        self.theme_button.setAccessibleName(self.t("toggle_theme"))
+        self.theme_button.setToolTip(self.t("toggle_theme"))
         self.privacy.setToolTip(self.t("privacy_tip"))
         self.drop.setText(f"{self.t('drop')}\n{self.t('drop_hint')}")
         self.table.setHorizontalHeaderLabels([self.t(key) for key in HEADERS])
@@ -388,6 +517,7 @@ class MainWindow(QMainWindow):
         self.pages.setPlaceholderText(self.t("pages_hint"))
         self.pages.setToolTip(self.t("pages_tip"))
         self.destination_text.setPlaceholderText(self.t("destination_hint"))
+        self.drop.setIcon(upload_icon(self.theme_mode))
         for index in range(self.tiff_compression.count()):
             key = "deflate" if self.tiff_compression.itemData(index) else "no_compression"
             self.tiff_compression.setItemText(index, self.t(key))
@@ -455,20 +585,33 @@ class MainWindow(QMainWindow):
         pdf_source = "PDF" in kinds
         raster = target is not None and target in Format
         lossless = target == Format.WEBP and self.lossless.isChecked()
-        self.lossless.setVisible(target == Format.WEBP)
-        self.resize_check.setVisible(raster and image_source and not pdf_source)
-        self.max_side.setVisible(raster and image_source and not pdf_source)
+        lossless_visible = target == Format.WEBP
+        resize_visible = raster and image_source and not pdf_source
+        pages_visible = pdf_source or (image_source and target == "PDF")
+        dpi_visible = (raster and pdf_source) or (image_source and target == "PDF")
+        bitrate_visible = target in AUDIO and target not in {"WAV", "FLAC"}
+        merge_visible = target == "PDF" and len(chosen) > 1 and kinds <= IMAGE_IDS
+        self.lossless.setVisible(lossless_visible)
+        self.advanced_form.setRowVisible(self.pages, pages_visible)
+        self.advanced_form.setRowVisible(self.dpi, dpi_visible)
+        self.advanced_form.setRowVisible(self.bitrate, bitrate_visible)
+        self.advanced_form.setRowVisible(self.resize_check, resize_visible)
         self.max_side.setEnabled(self.resize_check.isChecked())
-        self.merge.setVisible(target == "PDF" and len(chosen) > 1 and kinds <= IMAGE_IDS)
-        self.options_form.setRowVisible(
-            self.pages, pdf_source or (image_source and target == "PDF")
+        self.merge.setVisible(merge_visible)
+        advanced_available = any(
+            (
+                pages_visible,
+                dpi_visible,
+                bitrate_visible,
+                merge_visible,
+                lossless_visible,
+                resize_visible,
+            )
         )
-        self.options_form.setRowVisible(
-            self.dpi, (raster and pdf_source) or (image_source and target == "PDF")
-        )
-        self.options_form.setRowVisible(
-            self.bitrate, target in AUDIO and target not in {"WAV", "FLAC"}
-        )
+        if not advanced_available:
+            self.advanced_toggle.setChecked(False)
+        self.advanced_toggle.setVisible(advanced_available)
+        self.advanced_panel.setVisible(advanced_available and self.advanced_toggle.isChecked())
         controls = {
             Format.JPEG: (self.quality, "quality"),
             Format.WEBP: (self.quality, "quality"),
@@ -487,12 +630,12 @@ class MainWindow(QMainWindow):
         )
 
         alerts = []
-        if pdf_source:
+        if chosen and pdf_source:
             if raster:
                 alerts.extend(("pdf_archive", "pdf_content"))
             else:
                 alerts.append("pdf_content" if target == "PDF" else "text_layout")
-        elif image_source and raster:
+        elif chosen and image_source and raster:
             alerts.extend(("general", "geo"))
             if target == Format.JPEG:
                 alerts.append("jpeg")
@@ -511,18 +654,83 @@ class MainWindow(QMainWindow):
                 alerts.append("image_tradeoffs")
             if self.resize_check.isChecked():
                 alerts.append("resize_notice")
-        elif target == "PDF" and image_source:
+        elif chosen and target == "PDF" and image_source:
             alerts.append("images_pdf")
-        elif target is not None and FILES[target].category in {"audio", "video"}:
+        elif chosen and target is not None and FILES[target].category in {"audio", "video"}:
             alerts.append("media_tracks")
-        elif target is not None and FILES[target].category == "tables":
+        elif chosen and target is not None and FILES[target].category == "tables":
             alerts.append("table_formulas")
-        elif target is not None:
+        elif chosen and target is not None:
             alerts.append("text_layout")
-        else:
+        elif chosen:
             alerts.append("no_common")
         self.notice.setText("\n".join(self.t(key) for key in alerts))
+        self.notice.setVisible(bool(alerts))
         self._update_controls()
+
+    @Slot(bool)
+    def _toggle_advanced(self, expanded: bool) -> None:
+        self.advanced_panel.setVisible(expanded and self.advanced_toggle.isVisible())
+        self.advanced_toggle.setArrowType(
+            Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow
+        )
+        self.advanced_toggle.setText(self.t("advanced_hide" if expanded else "advanced"))
+
+    @Slot()
+    def _toggle_theme(self) -> None:
+        self._set_theme("light" if self.theme_mode == "dark" else "dark")
+
+    def _set_theme(self, mode: str) -> None:
+        if mode == self.theme_mode:
+            return
+        self.theme_mode = mode
+        apply_theme(QApplication.instance(), mode)
+        suffix = "-light" if mode == "light" else ""
+        icon = QIcon(str(asset_path(f"localconvert{suffix}.png")))
+        self.setWindowIcon(icon)
+        self.brand_icon.setPixmap(icon.pixmap(36, 36))
+        self.theme_button.setIcon(theme_icon(mode))
+        self.settings_button.setIcon(settings_icon(mode))
+        self.drop.setIcon(upload_icon(mode))
+        self.dark_action.setChecked(mode == "dark")
+        self.light_action.setChecked(mode == "light")
+        for row, source in enumerate(self.sources):
+            self._render_row(row, source)
+
+    @Slot()
+    def _show_about(self) -> None:
+        QMessageBox.information(self, "LocalConvert", self.t("about_text"))
+
+    @staticmethod
+    def _open_path(path: Path | None) -> None:
+        if path is not None and path.exists():
+            QDesktopServices.openUrl(QUrl.fromLocalFile(os.fspath(path)))
+
+    @Slot()
+    def _open_destination(self) -> None:
+        self._open_path(self.destination)
+
+    @Slot(int, int)
+    def _open_output_row(self, row: int, column: int) -> None:
+        if column == HEADERS.index("output") and 0 <= row < len(self.sources):
+            result = self.results.get(self.sources[row])
+            self._open_path(result.output if result else None)
+
+    @Slot(object)
+    def _show_row_menu(self, position: object) -> None:
+        item = self.table.itemAt(position)
+        if item is None or not 0 <= item.row() < len(self.sources):
+            return
+        result = self.results.get(self.sources[item.row()])
+        menu = QMenu(self)
+        if result is not None and result.output is not None and result.output.is_file():
+            action = menu.addAction(self.t("open_output"))
+            action.triggered.connect(lambda: self._open_path(result.output))
+        if self.destination is not None and self.destination.is_dir():
+            action = menu.addAction(self.t("open_destination"))
+            action.triggered.connect(self._open_destination)
+        if menu.actions():
+            menu.exec(self.table.viewport().mapToGlobal(position))
 
     @staticmethod
     def _path_key(path: Path) -> str:
@@ -575,7 +783,7 @@ class MainWindow(QMainWindow):
         self.destination = path
         self.destination_text.setText(os.fspath(path))
         self.destination_text.setToolTip(plain_tooltip(os.fspath(path)))
-        self.destination_text.setCursorPosition(0)
+        self.destination_text.setCursorPosition(len(self.destination_text.text()))
         self._update_controls()
 
     @Slot()
@@ -764,8 +972,21 @@ class MainWindow(QMainWindow):
                 self.table.setItem(row, column, item)
             item.setText(label)
             item.setToolTip(plain_tooltip(tip))
+            if column == 0:
+                category = FILES[kind].category if kind in FILES else ""
+                item.setIcon(file_type_icon(category, self.theme_mode, 22))
             if column in (2, 3):
                 item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            elif column == 4:
+                if result is not None and result.issue is None:
+                    color = "warning" if result.notices else "success"
+                elif (found.issue is not None and not skipped) or (
+                    result is not None and result.issue is not None
+                ):
+                    color = "danger"
+                else:
+                    color = "muted"
+                item.setForeground(QColor(THEMES[self.theme_mode][color]))
 
     def _show_details(self) -> None:
         selection = self.table.selectionModel().selectedRows()
@@ -790,6 +1011,7 @@ class MainWindow(QMainWindow):
         self.remove.setEnabled(idle and self.table.selectionModel().hasSelection())
         self.clear.setEnabled(idle and bool(self.sources))
         self.settings.setEnabled(idle)
+        self.open_destination.setEnabled(self.destination is not None and self.destination.is_dir())
         self.convert.setEnabled(
             idle
             and bool(self.sources)
@@ -804,7 +1026,15 @@ class MainWindow(QMainWindow):
             len(self.sources) > 1
             and (self.table.selectionModel().hasSelection() or self.selection_only.isChecked())
         )
-        self.queue_count.setText(self.t("ready", count=len(self.sources)))
+        if self.sources:
+            sizes = [self.probes[source].size for source in self.sources]
+            total = sum(size or 0 for size in sizes)
+            size_text = self._size(total) if all(size is not None for size in sizes) else "—"
+            self.queue_count.setText(
+                self.t("queue_summary", count=len(self.sources), size=size_text)
+            )
+        else:
+            self.queue_count.setText(self.t("ready", count=0))
         self._update_progress()
         self._show_details()
 

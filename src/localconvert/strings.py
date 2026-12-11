@@ -2,6 +2,27 @@
 
 EN = {
     "selection_only": "Convert selected rows only",
+    "workspace_title": "Prepare a conversion",
+    "workspace_hint": "Choose a compatible output for your files.",
+    "empty_title": "Drop files here to begin",
+    "empty_hint": "or use Add files to browse this computer",
+    "queue_summary": "{count} files ready · {size} total",
+    "output_settings": "Output",
+    "output_hint": "One compatible format for this selection",
+    "advanced": "Advanced options",
+    "advanced_hide": "Hide advanced options",
+    "toggle_theme": "Toggle color theme",
+    "settings_menu": "Application menu",
+    "theme_dark": "Dark theme",
+    "theme_light": "Light theme",
+    "appearance": "Appearance",
+    "about": "About LocalConvert",
+    "about_text": (
+        "LocalConvert converts files on this device. Files are not uploaded and the app has "
+        "no telemetry."
+    ),
+    "open_output": "Open converted file",
+    "open_destination": "Open destination folder",
     "category": "Category",
     "pdf": "PDF",
     "documents": "Documents",
@@ -128,6 +149,27 @@ EN = {
 
 PT = {
     "selection_only": "Converter só a seleção",
+    "workspace_title": "Prepare uma conversão",
+    "workspace_hint": "Escolha uma saída compatível para seus arquivos.",
+    "empty_title": "Solte arquivos aqui para começar",
+    "empty_hint": "ou use Adicionar arquivos para procurar neste computador",
+    "queue_summary": "{count} arquivos prontos · {size} no total",
+    "output_settings": "Saída",
+    "output_hint": "Um formato compatível para esta seleção",
+    "advanced": "Opções avançadas",
+    "advanced_hide": "Ocultar opções avançadas",
+    "toggle_theme": "Alternar tema de cores",
+    "settings_menu": "Menu do aplicativo",
+    "theme_dark": "Tema escuro",
+    "theme_light": "Tema claro",
+    "appearance": "Aparência",
+    "about": "Sobre o LocalConvert",
+    "about_text": (
+        "O LocalConvert converte arquivos neste dispositivo. Os arquivos não são enviados e o "
+        "aplicativo não tem telemetria."
+    ),
+    "open_output": "Abrir arquivo convertido",
+    "open_destination": "Abrir pasta de destino",
     "category": "Categoria",
     "pdf": "PDF",
     "documents": "Documentos",
