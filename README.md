@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="src/localconvert/assets/localconvert.svg" width="84" alt="Símbolo do LocalConvert: documento com setas de conversão">
+  <img src="src/localconvert/assets/localconvert.svg" width="84" alt="Marca Transform do LocalConvert: duas formas direcionais integradas">
 </p>
 
 <h1 align="center">LocalConvert</h1>
 
-<p align="center">Conversão de arquivos em lote. Local, privada e eficiente.</p>
+<p align="center">Transforme arquivos. Mantenha tudo local.</p>
 
 <p align="center">
   <a href="README.en.md">English</a> · <strong>Português (Brasil)</strong>
@@ -15,13 +15,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v1.1.0"><img alt="Versão 1.1.0" src="https://img.shields.io/badge/vers%C3%A3o-1.1.0-315f9c"></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v1.1.0"><img alt="Última versão estável 1.1.0" src="https://img.shields.io/badge/%C3%BAltima%20est%C3%A1vel-1.1.0-6556C8"></a>
   <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-58a68d"></a>
   <img alt="Windows x64 e Linux" src="https://img.shields.io/badge/plataforma-Windows%20x64%20%7C%20Linux-45566c">
   <a href="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
 
-![Janela do LocalConvert mostrando a conversão de arquivos sintéticos](docs/screenshots/workspace-pt.png)
+> **v2.0 em desenvolvimento:** a nova interface está sendo validada nesta branch e ainda não é uma versão estável. A v1.1.0 continua sendo a última versão publicada.
+
+![Área de trabalho do LocalConvert v2.0 em português, com arquivos sintéticos](docs/screenshots/v2.0-queue-dark-pt.png)
 
 O LocalConvert é um aplicativo desktop de código aberto para converter imagens,
 PDFs, documentos, planilhas, apresentações, áudio e vídeo em lote. Ele surgiu
@@ -41,6 +43,18 @@ benchmarks usam arquivos sintéticos.
   demanda; os limites para arquivos e decodificadores continuam ativos.
 - **Saída previsível:** originais são preservados, resultados não sobrescrevem
   arquivos existentes e formatos com perdas exibem seus avisos.
+
+## Evolução visual da v2.0
+
+| v1.1.0 | v2.0 em desenvolvimento |
+| --- | --- |
+| ![Interface 1.1.0 antes do redesign](docs/screenshots/v1.1.0-before.png) | ![Interface 2.0 em desenvolvimento](docs/screenshots/v2.0-queue-dark-pt.png) |
+
+A fila ganhou mais espaço, as opções de saída passaram a ser contextuais e a
+marca Transform aparece na janela. A interface continua em Qt Widgets e usa o
+mesmo motor de conversão. [Decisões e protótipos](docs/design-decisions-v2.md) ·
+[tokens e componentes](docs/design-system-v2.md) ·
+[revisão visual](docs/visual-review-v2.md).
 
 ## Desempenho medido
 
@@ -63,7 +77,7 @@ uv run --no-sync --offline python -m localconvert
 
 O pacote portátil para Windows inclui o executável e as DLLs. Extraia a pasta
 inteira; não requer Python nem privilégios administrativos. O binário não tem
-assinatura digital. [Baixar ZIP Windows x64](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256).
+assinatura digital. [Baixar ZIP portátil Windows x64 v1.1.0](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256). A v2.0 desta branch ainda não está publicada.
 
 - [Formatos e combinações](docs/compatibilidade.md)
 - [Limitações e segurança](docs/limites.md)
@@ -71,6 +85,7 @@ assinatura digital. [Baixar ZIP Windows x64](https://github.com/oliverzxr/local-
 - [Licenças e avisos de terceiros](THIRD_PARTY_NOTICES.md)
 - [Histórico de versões](CHANGELOG.md)
 - [Roadmap](ROADMAP.md)
+- [Prototipação e revisão visual da v2.0](docs/visual-review-v2.md)
 - [Projeto em inglês](README.en.md)
 
 ## Licença

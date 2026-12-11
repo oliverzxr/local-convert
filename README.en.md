@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="src/localconvert/assets/localconvert.svg" width="84" alt="LocalConvert mark: a document and conversion arrows">
+  <img src="src/localconvert/assets/localconvert.svg" width="84" alt="LocalConvert Transform mark: two integrated directional forms">
 </p>
 
 <h1 align="center">LocalConvert</h1>
 
-<p align="center">Batch file conversion. Local, private and efficient.</p>
+<p align="center">Transform files. Stay local.</p>
 
 <p align="center">
   <strong>English</strong> · <a href="README.md">Português (Brasil)</a>
@@ -15,13 +15,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v1.1.0"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-315f9c"></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v1.1.0"><img alt="Latest stable version 1.1.0" src="https://img.shields.io/badge/latest%20stable-1.1.0-6556C8"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-58a68d"></a>
   <img alt="Windows x64 and Linux" src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux-45566c">
   <a href="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
 
-![LocalConvert window converting synthetic files](docs/screenshots/workspace-en.png)
+> **v2.0 in development:** the redesigned interface is being validated on this branch and is not a stable release. Version 1.1.0 remains the latest published release.
+
+![LocalConvert v2.0 workspace in English with synthetic files](docs/screenshots/v2.0-queue-light-en.png)
 
 LocalConvert is an open-source desktop app for batch conversion of images,
 PDFs, documents, spreadsheets, presentations, audio and video. It grew out of
@@ -41,6 +43,18 @@ synthetic files.
   demand while file and decoder limits remain active.
 - **Predictable output:** originals are preserved, existing files are never
   overwritten, and lossy formats show their tradeoffs.
+
+## Visual evolution in v2.0
+
+| v1.1.0 | v2.0 in development |
+| --- | --- |
+| ![Version 1.1.0 before the redesign](docs/screenshots/v1.1.0-before.png) | ![Version 2.0 under development](docs/screenshots/v2.0-queue-dark-pt.png) |
+
+The queue has more room, output settings respond to the selected files, and the
+Transform mark appears in the app window. The interface remains on Qt Widgets
+and uses the existing conversion engine. [Design decisions and prototypes](docs/design-decisions-v2.md) ·
+[tokens and components](docs/design-system-v2.md) ·
+[visual review](docs/visual-review-v2.md).
 
 ## Measured performance
 
@@ -62,7 +76,7 @@ uv run --no-sync --offline python -m localconvert
 
 The portable Windows package includes the executable and DLLs. Extract the
 entire folder; Python and administrator privileges are not required. The
-binary is unsigned. [Download Windows x64 ZIP](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256).
+binary is unsigned. [Download portable Windows x64 v1.1.0](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256). Version 2.0 on this branch is not published.
 
 - [Formats and conversion routes](docs/compatibility.en.md)
 - [Limitations and security](docs/limitations.en.md)
@@ -70,6 +84,7 @@ binary is unsigned. [Download Windows x64 ZIP](https://github.com/oliverzxr/loca
 - [Third-party licenses and notices](THIRD_PARTY_NOTICES.md)
 - [Release history](CHANGELOG.md)
 - [Roadmap](ROADMAP.md)
+- [v2.0 prototyping and visual review](docs/visual-review-v2.md)
 - [README in Portuguese](README.md)
 
 ## License

@@ -1,5 +1,29 @@
 # Histórico de versões / Changelog
 
+## [2.0.0.dev0] — em desenvolvimento / in development
+
+### Português
+
+- Redesenha a área de trabalho em Qt Widgets com fila ampla, saída contextual,
+  opções avançadas expansíveis e temas claro e escuro.
+- Introduz a identidade Transform com geometria oficial em SVG e exportações
+  PNG/ICO para a janela e o executável Windows.
+- Mantém o motor de conversão, seus limites e dependências; acrescenta testes
+  de interface para temas, idiomas, fila extensa, foco e opções contextuais.
+- Documenta a prototipação, o sistema visual e a estratégia de builds isolados
+  por versão. Esta prévia não é uma release estável ou publicada.
+
+### English
+
+- Redesigns the Qt Widgets workspace with a wider queue, contextual output
+  settings, expandable advanced options, and light and dark themes.
+- Introduces the Transform identity using the official SVG geometry and PNG/ICO
+  exports for the window and Windows executable.
+- Preserves the conversion engine, its limits, and dependencies; adds interface
+  tests for themes, languages, long queues, focus, and contextual settings.
+- Documents the prototypes, visual system, and isolated per-version build
+  strategy. This preview is not a stable or published release.
+
 ## [1.1.0] — 2026-12-11
 
 ### Português

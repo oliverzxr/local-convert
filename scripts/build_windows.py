@@ -7,7 +7,7 @@ import tomllib
 from hashlib import file_digest
 from importlib.metadata import distribution
 from pathlib import Path
-from shutil import copy2, make_archive
+from shutil import copy2, make_archive, rmtree
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
@@ -19,13 +19,23 @@ def main() -> None:
     if sysconfig.get_platform() != "win-amd64":
         raise SystemExit("Build the Windows executable with CPython for Windows x64.")
 
-    build_dist = ROOT / "build" / f"windows-dist-{PROJECT_VERSION}"
+    build_root = ROOT / "build"
+    build_dist = build_root / f"windows-dist-{PROJECT_VERSION}"
+    pyinstaller_root = build_root / f"pyinstaller-{PROJECT_VERSION}"
+    for target in (build_dist, pyinstaller_root):
+        resolved = target.resolve()
+        if not resolved.is_relative_to(build_root.resolve()):
+            raise SystemExit(f"Refusing to clean a path outside build/: {resolved}")
+        if target.exists():
+            rmtree(target)
+
     subprocess.run(
         [
             sys.executable,
             "-m",
             "PyInstaller",
             "--noconfirm",
+            "--clean",
             "--onedir",
             "--windowed",
             "--noupx",
@@ -43,9 +53,9 @@ def main() -> None:
             "--name",
             "LocalConvert",
             "--specpath",
-            "build",
+            str(pyinstaller_root / "spec"),
             "--workpath",
-            "build/pyinstaller",
+            str(pyinstaller_root / "work"),
             "--distpath",
             str(build_dist),
             "--paths",
@@ -57,6 +67,23 @@ def main() -> None:
     )
 
     bundle = build_dist / "LocalConvert"
+    executable = bundle / "LocalConvert.exe"
+    if not executable.is_file():
+        raise SystemExit(f"Windows executable missing from build: {executable}")
+    assets = ROOT / "src" / "localconvert" / "assets"
+    for source in assets.glob("localconvert*"):
+        if not source.is_file():
+            continue
+        if not any(
+            path.name == source.name
+            and path.parent.name == "assets"
+            and path.parent.parent.name == "localconvert"
+            for path in bundle.rglob(source.name)
+        ):
+            raise SystemExit(f"Packaged identity asset missing from bundle: {source.name}")
+    if not any(path.parent.name == "pypdfium2_raw" for path in bundle.rglob("version.json")):
+        raise SystemExit("Packaged pypdfium2_raw/version.json missing from bundle.")
+
     notices = bundle / "licenses"
     notices.mkdir(exist_ok=True)
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
