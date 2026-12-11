@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 416" role="img" aria-labelledby="title desc">
+  <title id="title">LocalConvert benchmark results</title>
+  <desc id="desc">Conversion time and peak memory for four synthetic RGB TIFF files converted to JPEG.</desc>
+  <rect width="960" height="416" rx="14" fill="#f4f7fa"/>
+  <text x="36" y="46" fill="#193957" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">TIFF to JPEG conversion</text>
+  <text x="36" y="70" fill="#52667a" font-family="Segoe UI, Arial, sans-serif" font-size="13">Windows x64 · Python 3.14.6 · JPEG 85 · median of 3 runs</text>
+  <text x="36" y="112" fill="#193957" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">Time</text>
+  <text x="502" y="112" fill="#193957" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">Peak resident memory</text>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#596b7b">
+    <text x="36" y="151">100 MP</text><text x="36" y="201">250 MP</text><text x="36" y="251">500 MP</text><text x="36" y="301">1 GP</text>
+    <text x="502" y="151">100 MP</text><text x="502" y="201">250 MP</text><text x="502" y="251">500 MP</text><text x="502" y="301">1 GP</text>
+  </g>
+  <g fill="#dce5ec">
+    <rect x="92" y="135" width="320" height="22" rx="5"/><rect x="92" y="185" width="320" height="22" rx="5"/><rect x="92" y="235" width="320" height="22" rx="5"/><rect x="92" y="285" width="320" height="22" rx="5"/>
+    <rect x="578" y="135" width="320" height="22" rx="5"/><rect x="578" y="185" width="320" height="22" rx="5"/><rect x="578" y="235" width="320" height="22" rx="5"/><rect x="578" y="285" width="320" height="22" rx="5"/>
+  </g>
+  <g fill="#315f9c">
+    <rect x="92" y="135" width="39.5" height="22" rx="5"/><rect x="92" y="185" width="69.0" height="22" rx="5"/><rect x="92" y="235" width="118.2" height="22" rx="5"/><rect x="92" y="285" width="269.1" height="22" rx="5"/>
+  </g>
+  <g fill="#58a68d">
+    <rect x="578" y="135" width="124.6" height="22" rx="5"/><rect x="578" y="185" width="183.8" height="22" rx="5"/><rect x="578" y="235" width="214.2" height="22" rx="5"/><rect x="578" y="285" width="303.4" height="22" rx="5"/>
+  </g>
+  <g fill="#193957" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">
+    <text x="140" y="151">0.370 s</text><text x="169" y="201">0.647 s</text><text x="218" y="251">1.108 s</text><text x="369" y="301">2.521 s</text>
+    <text x="711" y="151">77.9 MiB</text><text x="770" y="201">114.9 MiB</text><text x="800" y="251">133.9 MiB</text><text x="889" y="301">189.6 MiB</text>
+  </g>
+  <g stroke="#bdcad5" stroke-width="1">
+    <path d="M92 322h320M578 322h320"/>
+    <path d="M92 318v8M412 318v8M578 318v8M898 318v8"/>
+  </g>
+  <g fill="#607386" font-family="Segoe UI, Arial, sans-serif" font-size="11">
+    <text x="92" y="343">0</text><text x="405" y="343">3.0 s</text>
+    <text x="578" y="343">0</text><text x="875" y="343">200 MiB</text>
+  </g>
+  <text x="36" y="385" fill="#607386" font-family="Segoe UI, Arial, sans-serif" font-size="11">Synthetic RGB inputs, uncompressed TIFF. Generation and hashing are outside the measurement.</text>
+</svg>
