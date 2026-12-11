@@ -49,6 +49,17 @@ def test_translation_keys() -> None:
     assert keys <= EN.keys()
 
 
+def test_brand_identity_is_present_in_window(window: MainWindow) -> None:
+    from localconvert.branding import asset_path
+
+    assert not window.windowIcon().isNull()
+    assert not window.brand_icon.pixmap().isNull()
+    assert all(
+        asset_path(name).is_file()
+        for name in ("localconvert.svg", "localconvert.png", "localconvert.ico")
+    )
+
+
 def test_window_converts_files_and_updates_localized_results(
     window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

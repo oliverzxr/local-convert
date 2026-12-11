@@ -6,8 +6,10 @@ from tempfile import TemporaryDirectory
 from threading import Event
 
 from PIL import Image
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
+from .branding import asset_path
 from .conversion import Settings
 from .core import BASE_FORMATS, Format, Options, convert_one, has_tiff_deflate, output_formats
 from .registry import convert_batch as dispatch
@@ -70,6 +72,7 @@ def _smoke_test(window: MainWindow) -> int:
 def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("LocalConvert")
+    app.setWindowIcon(QIcon(str(asset_path("localconvert.png"))))
     apply_theme(app)
     window = MainWindow()
     window.show()

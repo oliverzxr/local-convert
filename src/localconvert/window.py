@@ -7,7 +7,7 @@ from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import QLocale, Qt, Slot
-from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QKeySequence, QShortcut
+from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .branding import asset_path
 from .conversion import Settings
 from .core import (
     MAX_TIFF_SIDE,
@@ -75,9 +76,10 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("LocalConvert")
+        self.setWindowIcon(QIcon(str(asset_path("localconvert.png"))))
         self.setAcceptDrops(True)
-        self.resize(1040, 665)
-        self.setMinimumSize(910, 620)
+        self.resize(1080, 700)
+        self.setMinimumSize(940, 640)
 
         self.language = "pt_BR" if QLocale.system().name().startswith("pt") else "en"
         self.locale = QLocale(self.language)
@@ -97,8 +99,8 @@ class MainWindow(QMainWindow):
         root.setObjectName("workspace")
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(24, 18, 24, 18)
-        layout.setSpacing(13)
+        layout.setContentsMargins(26, 20, 26, 20)
+        layout.setSpacing(15)
         layout.addLayout(self._build_header())
         layout.addWidget(rule())
         content = QHBoxLayout()
@@ -116,6 +118,12 @@ class MainWindow(QMainWindow):
 
     def _build_header(self) -> QHBoxLayout:
         row = QHBoxLayout()
+        self.brand_icon = QLabel()
+        self.brand_icon.setObjectName("brandIcon")
+        self.brand_icon.setPixmap(QIcon(str(asset_path("localconvert.png"))).pixmap(38, 38))
+        self.brand_icon.setAccessibleName("LocalConvert")
+        row.addWidget(self.brand_icon)
+        row.addSpacing(4)
         title = QLabel("LocalConvert")
         title.setObjectName("title")
         self.subtitle = muted()
@@ -190,8 +198,8 @@ class MainWindow(QMainWindow):
         panel.setObjectName("sidebar")
         panel.setFixedWidth(286)
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(14, 13, 14, 13)
-        layout.setSpacing(9)
+        layout.setContentsMargins(16, 15, 16, 15)
+        layout.setSpacing(11)
         self.settings_title = section()
         layout.addWidget(self.settings_title)
 
