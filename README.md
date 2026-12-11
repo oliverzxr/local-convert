@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/download/v1.0.0/LocalConvert-1.0.0-Windows-x64.zip"><strong>Baixar versão portátil para Windows x64</strong></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip"><strong>Baixar versão portátil para Windows x64</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v1.0.0"><img alt="Versão 1.0.0" src="https://img.shields.io/badge/vers%C3%A3o-1.0.0-315f9c"></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v1.1.0"><img alt="Versão 1.1.0" src="https://img.shields.io/badge/vers%C3%A3o-1.1.0-315f9c"></a>
   <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-58a68d"></a>
   <img alt="Windows x64 e Linux" src="https://img.shields.io/badge/plataforma-Windows%20x64%20%7C%20Linux-45566c">
   <a href="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -63,12 +63,14 @@ uv run --no-sync --offline python -m localconvert
 
 O pacote portátil para Windows inclui o executável e as DLLs. Extraia a pasta
 inteira; não requer Python nem privilégios administrativos. O binário não tem
-assinatura digital. [Baixar ZIP Windows x64](https://github.com/oliverzxr/local-convert/releases/download/v1.0.0/LocalConvert-1.0.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.0.0/LocalConvert-1.0.0-Windows-x64.zip.sha256).
+assinatura digital. [Baixar ZIP Windows x64](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256).
 
 - [Formatos e combinações](docs/compatibilidade.md)
 - [Limitações e segurança](docs/limites.md)
 - [Desenvolvimento, build e benchmarks](docs/desenvolvimento.md)
 - [Licenças e avisos de terceiros](THIRD_PARTY_NOTICES.md)
+- [Histórico de versões](CHANGELOG.md)
+- [Roadmap](ROADMAP.md)
 - [Projeto em inglês](README.en.md)
 
 ## Licença

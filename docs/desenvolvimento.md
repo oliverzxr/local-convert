@@ -36,7 +36,7 @@ GitHub Actions cobre Windows e Linux e valida o ZIP Windows extraído.
 ~~~powershell
 uv sync --locked --group build --no-dev --python 3.14
 uv run --no-sync python scripts/build_windows.py
-.\dist\LocalConvert\LocalConvert.exe
+.\build\windows-dist-1.1.0\LocalConvert\LocalConvert.exe
 ~~~
 
 O build gera executável, ZIP portátil e SHA-256 em `dist/`. Extraia o ZIP

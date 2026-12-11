@@ -3,18 +3,23 @@
 import subprocess
 import sys
 import sysconfig
+import tomllib
 from hashlib import file_digest
-from importlib.metadata import distribution, version
+from importlib.metadata import distribution
 from pathlib import Path
 from shutil import copy2, make_archive
 
 ROOT = Path(__file__).resolve().parents[1]
+PROJECT_VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+    "version"
+]
 
 
 def main() -> None:
     if sysconfig.get_platform() != "win-amd64":
         raise SystemExit("Build the Windows executable with CPython for Windows x64.")
 
+    build_dist = ROOT / "build" / f"windows-dist-{PROJECT_VERSION}"
     subprocess.run(
         [
             sys.executable,
@@ -42,7 +47,7 @@ def main() -> None:
             "--workpath",
             "build/pyinstaller",
             "--distpath",
-            "dist",
+            str(build_dist),
             "--paths",
             "src",
             "src/localconvert/__main__.py",
@@ -51,7 +56,7 @@ def main() -> None:
         check=True,
     )
 
-    bundle = ROOT / "dist" / "LocalConvert"
+    bundle = build_dist / "LocalConvert"
     notices = bundle / "licenses"
     notices.mkdir(exist_ok=True)
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
@@ -108,7 +113,9 @@ def main() -> None:
             "CPython license file missing. Use a CPython installation with LICENSE.txt."
         )
 
-    archive_name = bundle.with_name(f"LocalConvert-{version('localconvert')}-Windows-x64")
+    release_dir = ROOT / "dist"
+    release_dir.mkdir(exist_ok=True)
+    archive_name = release_dir / f"LocalConvert-{PROJECT_VERSION}-Windows-x64"
     archive = Path(make_archive(str(archive_name), "zip", bundle.parent, bundle.name))
     with archive.open("rb") as stream:
         digest = file_digest(stream, "sha256").hexdigest()

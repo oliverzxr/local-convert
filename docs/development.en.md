@@ -37,7 +37,7 @@ covers Windows and Linux and validates the extracted Windows ZIP.
 ~~~powershell
 uv sync --locked --group build --no-dev --python 3.14
 uv run --no-sync python scripts/build_windows.py
-.\dist\LocalConvert\LocalConvert.exe
+.\build\windows-dist-1.1.0\LocalConvert\LocalConvert.exe
 ~~~
 
 The build produces an executable, portable ZIP and SHA-256 under `dist/`.

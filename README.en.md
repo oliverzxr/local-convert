@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/download/v1.0.0/LocalConvert-1.0.0-Windows-x64.zip"><strong>Download the portable Windows x64 build</strong></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip"><strong>Download the portable Windows x64 build</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v1.0.0"><img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-315f9c"></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v1.1.0"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-315f9c"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-58a68d"></a>
   <img alt="Windows x64 and Linux" src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux-45566c">
   <a href="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -62,12 +62,14 @@ uv run --no-sync --offline python -m localconvert
 
 The portable Windows package includes the executable and DLLs. Extract the
 entire folder; Python and administrator privileges are not required. The
-binary is unsigned. [Download Windows x64 ZIP](https://github.com/oliverzxr/local-convert/releases/download/v1.0.0/LocalConvert-1.0.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.0.0/LocalConvert-1.0.0-Windows-x64.zip.sha256).
+binary is unsigned. [Download Windows x64 ZIP](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256).
 
 - [Formats and conversion routes](docs/compatibility.en.md)
 - [Limitations and security](docs/limitations.en.md)
 - [Development, build and benchmarks](docs/development.en.md)
 - [Third-party licenses and notices](THIRD_PARTY_NOTICES.md)
+- [Release history](CHANGELOG.md)
+- [Roadmap](ROADMAP.md)
 - [README in Portuguese](README.md)
 
 ## License
