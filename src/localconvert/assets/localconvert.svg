@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
-  <title id="title">LocalConvert</title>
-  <rect x="2" y="2" width="92" height="92" rx="23" fill="#193957"/>
-  <path d="M22 34v-2a11 11 0 0 1 11-11h32l-7-7m7 7-7 7" fill="none" stroke="#f4f7f7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M74 62v2a11 11 0 0 1-11 11H31l7 7m-7-7 7-7" fill="none" stroke="#58c8a6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M39 36h13l8 8v19H39z" fill="#f4f7f7" stroke="#193957" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M52 36v9h8M44 51h11M44 56h11" fill="none" stroke="#193957" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="24" fill="#202026"/>
+  <path d="M16 28H35L57 50L35 72H16L38 50Z" fill="#F4F4F5"/>
+  <path d="M43 28H62L84 50L62 72H43L65 50Z" fill="#A99AF8"/>
 </svg>

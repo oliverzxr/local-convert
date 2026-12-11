@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
+  <title id="title">LocalConvert v2.0 — variante B, formato em primeiro plano</title>
+  <desc id="desc">Protótipo desktop com seletor de formato mais destacado e fila mais compacta.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, "Segoe UI", sans-serif; }
+      .primary { fill: #f4f4f5; }
+      .secondary { fill: #96969f; }
+      .micro { font-size: 12px; letter-spacing: .08em; }
+      .small { font-size: 13px; }
+      .body { font-size: 14px; }
+      .label { font-size: 12px; font-weight: 600; }
+      .heading { font-size: 19px; font-weight: 650; }
+    </style>
+  </defs>
+  <rect width="1440" height="900" fill="#101012"/>
+  <rect x="0" y="0" width="1440" height="68" fill="#101012"/>
+  <svg x="28" y="17" width="36" height="36" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="24" fill="#202026"/>
+    <path d="M16 28H35L57 50L35 72H16L38 50Z" fill="#F4F4F5"/>
+    <path d="M43 28H62L84 50L62 72H43L65 50Z" fill="#A99AF8"/>
+  </svg>
+  <text x="78" y="42" class="primary" font-size="17" font-weight="650">LocalConvert</text>
+  <circle cx="223" cy="35" r="3" fill="#8ac7a2"/>
+  <text x="234" y="39" class="secondary small">Tudo permanece neste dispositivo</text>
+  <rect x="1232" y="19" width="74" height="31" rx="7" fill="#1d1d21" stroke="#303036"/>
+  <text x="1269" y="39" class="primary small" text-anchor="middle">PT · EN</text>
+  <rect x="1316" y="19" width="42" height="31" rx="7" fill="#1d1d21" stroke="#303036"/>
+  <path d="M1330 35h14m-7-7v14" stroke="#96969f" stroke-width="1.4"/>
+  <path d="M24 68h1392" stroke="#303036"/>
+  <text x="36" y="108" class="secondary micro">WORKSPACE  /  CONVERSÃO LOCAL</text>
+  <text x="36" y="148" class="primary" font-size="27" font-weight="650">Escolha a saída</text>
+  <text x="36" y="174" class="secondary body">A fila fica visível enquanto você ajusta o formato.</text>
+  <rect x="36" y="204" width="508" height="574" rx="10" fill="#1d1d21" stroke="#303036"/>
+  <text x="60" y="242" class="primary heading">Formato de saída</text>
+  <text x="60" y="267" class="secondary small">Aplicado aos 2 arquivos da fila</text>
+  <text x="60" y="313" class="secondary label">CATEGORIA</text>
+  <rect x="60" y="326" width="460" height="38" rx="6" fill="#151518" stroke="#3b3a42"/>
+  <text x="74" y="350" class="primary body">Imagens</text>
+  <path d="M502 342l-5 5-5-5" fill="none" stroke="#96969f" stroke-width="1.4"/>
+  <text x="60" y="396" class="secondary label">FORMATO</text>
+  <rect x="60" y="409" width="110" height="44" rx="7" fill="#a99af8"/>
+  <text x="115" y="437" fill="#17141f" class="body" text-anchor="middle" font-weight="650">JPEG</text>
+  <rect x="180" y="409" width="105" height="44" rx="7" fill="#25252a" stroke="#3b3a42"/>
+  <text x="232" y="437" class="secondary body" text-anchor="middle">PNG</text>
+  <rect x="295" y="409" width="105" height="44" rx="7" fill="#25252a" stroke="#3b3a42"/>
+  <text x="347" y="437" class="secondary body" text-anchor="middle">TIFF</text>
+  <rect x="410" y="409" width="110" height="44" rx="7" fill="#25252a" stroke="#3b3a42"/>
+  <text x="465" y="437" class="secondary body" text-anchor="middle">Mais…</text>
+  <text x="60" y="492" class="secondary label">QUALIDADE</text>
+  <rect x="60" y="505" width="460" height="38" rx="6" fill="#151518" stroke="#3b3a42"/>
+  <text x="74" y="529" class="primary body">85%</text>
+  <rect x="416" y="522" width="78" height="4" rx="2" fill="#3b3a42"/>
+  <rect x="416" y="522" width="59" height="4" rx="2" fill="#a99af8"/>
+  <rect x="60" y="561" width="460" height="36" rx="6" fill="#25252a"/>
+  <path d="M77 575l5 5 8-9" fill="none" stroke="#b7aafa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="100" y="584" class="primary small">Redimensionar para 2400 px</text>
+  <text x="60" y="631" class="secondary label">DESTINO</text>
+  <rect x="60" y="644" width="342" height="38" rx="6" fill="#151518" stroke="#3b3a42"/>
+  <text x="74" y="668" class="secondary small">Escolha uma pasta…</text>
+  <rect x="410" y="644" width="110" height="38" rx="6" fill="#25252a" stroke="#3b3a42"/>
+  <text x="465" y="668" class="primary small" text-anchor="middle">Escolher</text>
+  <rect x="60" y="701" width="460" height="52" rx="6" fill="#242018"/>
+  <circle cx="77" cy="718" r="3" fill="#d9bd78"/>
+  <text x="89" y="722" class="secondary small">JPEG usa compressão com perdas.</text>
+  <text x="89" y="740" class="secondary small">A transparência vira fundo branco.</text>
+  <rect x="564" y="204" width="840" height="574" rx="10" fill="#1d1d21" stroke="#303036"/>
+  <text x="590" y="242" class="primary heading">Fila de arquivos</text>
+  <text x="590" y="267" class="secondary small">2 arquivos · 92,6 MiB</text>
+  <rect x="1194" y="224" width="92" height="34" rx="6" fill="#25252a" stroke="#3b3a42"/>
+  <text x="1240" y="246" class="primary small" text-anchor="middle">Adicionar</text>
+  <rect x="1296" y="224" width="84" height="34" rx="6" fill="#25252a" stroke="#3b3a42"/>
+  <text x="1338" y="246" class="secondary small" text-anchor="middle">Limpar</text>
+  <path d="M590 286h788" stroke="#303036"/>
+  <rect x="590" y="310" width="788" height="68" rx="7" fill="#25252a"/>
+  <rect x="606" y="329" width="30" height="30" rx="7" fill="#292632"/>
+  <path d="M614 337h14v14h-14zM617 340h8M617 344h6M617 348h8" fill="none" stroke="#b7aafa" stroke-width="1.3"/>
+  <text x="648" y="338" class="primary body">mapa-sintetico.tif</text>
+  <text x="648" y="359" class="secondary small">TIFF  ·  72,8 MiB</text>
+  <text x="1116" y="338" class="secondary small">mapa-sintetico.jpg</text>
+  <text x="1116" y="359" fill="#a7d7b9" class="small">Pronto</text>
+  <rect x="1330" y="329" width="32" height="30" rx="5" fill="#303036"/>
+  <path d="M1340 339l10 10m0-10-10 10" stroke="#96969f" stroke-width="1.4"/>
+  <rect x="590" y="390" width="788" height="68" rx="7" fill="#25252a"/>
+  <rect x="606" y="409" width="30" height="30" rx="7" fill="#292632"/>
+  <path d="M614 417h14v14h-14zM617 420h8M617 424h6M617 428h8" fill="none" stroke="#b7aafa" stroke-width="1.3"/>
+  <text x="648" y="418" class="primary body">amostra-grafica.png</text>
+  <text x="648" y="439" class="secondary small">PNG  ·  19,8 MiB</text>
+  <text x="1116" y="418" class="secondary small">amostra-grafica.jpg</text>
+  <text x="1116" y="439" fill="#a7d7b9" class="small">Pronto</text>
+  <rect x="1330" y="409" width="32" height="30" rx="5" fill="#303036"/>
+  <path d="M1340 419l10 10m0-10-10 10" stroke="#96969f" stroke-width="1.4"/>
+  <rect x="590" y="482" width="788" height="270" rx="8" fill="#19191c" stroke="#3b3a42" stroke-dasharray="4 5"/>
+  <path d="M952 550l19-17 19 17M971 534v33m-23 16h46" fill="none" stroke="#a99af8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="971" y="617" class="primary body" text-anchor="middle" font-weight="600">Solte mais arquivos para incluir no lote</text>
+  <text x="971" y="641" class="secondary small" text-anchor="middle">ou use Adicionar para procurar neste computador</text>
+  <rect x="0" y="812" width="1440" height="88" fill="#17171a"/>
+  <path d="M0 812h1440" stroke="#303036"/>
+  <text x="36" y="847" class="primary body" font-weight="600">2 arquivos prontos</text>
+  <text x="36" y="870" class="secondary small">92,6 MiB de entrada  ·  Saída: JPEG</text>
+  <rect x="1132" y="829" width="272" height="48" rx="8" fill="#a99af8"/>
+  <text x="1268" y="859" fill="#17141f" class="body" text-anchor="middle" font-weight="650">Converter 2 arquivos</text>
+  <text x="1116" y="859" class="secondary small" text-anchor="end">Somente neste computador</text>
+</svg>

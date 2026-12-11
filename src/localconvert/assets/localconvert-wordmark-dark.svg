@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="120" viewBox="0 0 620 120" role="img" aria-labelledby="title desc">
+  <title id="title">LocalConvert</title>
+  <desc id="desc">Transform files. Stay local.</desc>
+  <svg x="14" y="14" width="92" height="92" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="24" fill="#202026"/>
+    <path d="M16 28H35L57 50L35 72H16L38 50Z" fill="#F4F4F5"/>
+    <path d="M43 28H62L84 50L62 72H43L65 50Z" fill="#A99AF8"/>
+  </svg>
+  <text x="128" y="64" fill="#F4F4F5" font-family="Segoe UI, Inter, sans-serif" font-size="38" font-weight="650">LocalConvert</text>
+  <text x="131" y="91" fill="#A4A3AE" font-family="Segoe UI, Inter, sans-serif" font-size="16" letter-spacing=".03em">Transform files. Stay local.</text>
+</svg>
