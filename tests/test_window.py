@@ -62,10 +62,21 @@ def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(scope="module")
-def app() -> QApplication:
+def app() -> Iterator[QApplication]:
     app = QApplication.instance() or QApplication([])
     apply_theme(app)
-    return app
+    yield app
+    for widget in tuple(app.topLevelWidgets()):
+        job = getattr(widget, "job", None)
+        if job is not None and job.isRunning():
+            cancelled = getattr(job, "cancelled", None)
+            if cancelled is not None:
+                cancelled.set()
+            job.wait()
+        widget.close()
+        widget.deleteLater()
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    app.processEvents()
 
 
 @pytest.fixture

@@ -76,11 +76,14 @@ Windows build/smoke test.
 
 The first branch run exposed four tests that assumed Portuguese without
 setting the language; the runners started in English. The fixture now stores
-`pt_BR` without changing the product's system-language behavior, and the
-matrix passed. One Windows/Python 3.14 job also returned exit code 1 once
-after Pytest reported 118 passed and 17 skipped, with no test failure or
-traceback; its retry and the equivalent pull request job returned code 0.
-That event is recorded as transient and was not reproduced.
+`pt_BR` without changing the product's system-language behavior. Two
+Windows/Python 3.14 runs also exited with code 1 immediately after Pytest
+reported 118 passed and 17 skipped, with no failed test or traceback; one
+retry and the equivalent pull request job returned code 0. To make shutdown
+explicit, the fixture now cancels/waits for any remaining Qt job, closes
+top-level widgets, and processes deferred deletions. The full suite was run
+twice locally after this change, both with exit code 0; the newest CI run
+remains a release gate.
 
 The final release result and download-link checks will be recorded after the
 authorized publication.

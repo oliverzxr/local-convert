@@ -79,11 +79,14 @@ portátil Windows.
 
 Na execução inicial da branch, quatro testes presumiam português sem fixar o
 idioma; os runners iniciaram em inglês. O fixture passou a salvar `pt_BR`, sem
-mudar a seleção de idioma do produto, e a matriz passou. Uma repetição do job
-Windows/Python 3.14 também registrou uma única vez exit code 1 após a própria
-saída do Pytest indicar 118 aprovados e 17 ignorados, sem falha ou traceback;
-na repetição e no job equivalente do pull request, o código foi 0. Esse evento
-foi registrado como transitório e não reproduzido.
+mudar a seleção de idioma do produto. Também houve duas execuções Windows/
+Python 3.14 que saíram com código 1 logo após a saída do Pytest indicar 118
+aprovados e 17 ignorados, sem teste falho ou traceback; uma repetição e o job
+equivalente do pull request retornaram código 0. Para tornar o encerramento
+explícito, o fixture agora cancela/aguarda qualquer job Qt restante, fecha
+widgets de topo e processa exclusões adiadas. A suíte repetida duas vezes no
+Windows local depois dessa alteração retornou código 0; o CI da revisão mais
+recente permanece como gate de release.
 
 O resultado final da release e a checagem dos links de download serão
 registrados após a publicação autorizada.
