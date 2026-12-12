@@ -39,12 +39,13 @@ class ScanJob(QThread):
 
 class ConversionJob(QThread):
     result = Signal(object)
+    current = Signal(object)
     failed = Signal()
 
     def __init__(
         self,
         sources: tuple[Path, ...],
-        destination: Path,
+        destination: Path | None,
         options: Settings,
         probes: dict[Path, Probe],
     ) -> None:
@@ -58,7 +59,12 @@ class ConversionJob(QThread):
     def run(self) -> None:
         try:
             for result in convert_batch(
-                self.sources, self.destination, self.options, self.cancelled, self.probes
+                self.sources,
+                self.destination,
+                self.options,
+                self.cancelled,
+                self.probes,
+                self.current.emit,
             ):
                 self.result.emit(result)
         except Exception:

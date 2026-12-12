@@ -3,6 +3,8 @@
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
 from PySide6.QtWidgets import QApplication
 
+from .branding import asset_path
+
 SPACING = {"xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 20, "2xl": 24, "3xl": 32}
 RADII = {"small": 4, "control": 7, "drop": 10, "panel": 10, "progress": 3}
 TYPE_SIZE = {"body": 10, "title": 20, "section": 14}
@@ -31,16 +33,16 @@ THEMES = {
         "footer": "#17171A",
     },
     "light": {
-        "canvas": "#F5F5F7",
-        "surface": "#FFFFFF",
-        "raised": "#F0EFF4",
-        "input": "#FFFFFF",
-        "border": "#D8D7DF",
-        "border_strong": "#AAA8B4",
-        "text": "#19191E",
-        "muted": "#62616B",
-        "accent": "#6556C8",
-        "accent_hover": "#5748BB",
+        "canvas": "#EDEDF2",
+        "surface": "#F9F9FB",
+        "raised": "#E7E7ED",
+        "input": "#EEEEF4",
+        "border": "#DCDCE5",
+        "border_strong": "#A5A4B0",
+        "text": "#24232B",
+        "muted": "#656570",
+        "accent": "#6954C5",
+        "accent_hover": "#5A45B6",
         "accent_text": "#FFFFFF",
         "hover": "#EBE9F2",
         "selected": "#F0EDFD",
@@ -50,12 +52,14 @@ THEMES = {
         "success_bg": "#ECF8F0",
         "warning_bg": "#FFF6E4",
         "danger_bg": "#FFF0F0",
-        "footer": "#FAFAFC",
+        "footer": "#F5F5F8",
     },
 }
 
 
-def _stylesheet(colors: dict[str, str]) -> str:
+def _stylesheet(colors: dict[str, str], mode: str) -> str:
+    spin_up = asset_path(f"lucide/spin-up-{mode}.svg").as_posix()
+    spin_down = asset_path(f"lucide/spin-down-{mode}.svg").as_posix()
     return f"""
 QWidget#workspace {{ background: {colors["canvas"]}; color: {colors["text"]}; }}
 QLabel {{ color: {colors["text"]}; }}
@@ -148,6 +152,8 @@ QSpinBox::down-button {{ subcontrol-position: bottom right;
     border-left: 1px solid {colors["border"]}; border-top: 1px solid {colors["border"]};
     border-bottom-right-radius: {RADII["control"]}px; }}
 QSpinBox::up-button:hover, QSpinBox::down-button:hover {{ background: {colors["hover"]}; }}
+QSpinBox::up-arrow {{ image: url("{spin_up}"); width: 10px; height: 10px; }}
+QSpinBox::down-arrow {{ image: url("{spin_down}"); width: 10px; height: 10px; }}
 QPushButton#primary, QPushButton#convert {{
     color: {colors["accent_text"]}; background: {colors["accent"]}; border: 0;
     font-weight: 650; padding: 8px 16px; min-height: 34px;
@@ -268,4 +274,4 @@ def apply_theme(app: QApplication, mode: str = "dark") -> None:
         font.setFamily("Noto Sans")
     font.setPointSizeF(TYPE_SIZE["body"])
     app.setFont(font)
-    app.setStyleSheet(_stylesheet(colors))
+    app.setStyleSheet(_stylesheet(colors, mode))

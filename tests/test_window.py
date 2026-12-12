@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import QEvent, QMimeData, QPoint, QPointF, QSettings, Qt, QUrl
+from PySide6.QtCore import QEvent, QMimeData, QPoint, QPointF, QSettings, Qt, QTimer, QUrl
 from PySide6.QtGui import QDragEnterEvent, QDropEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -26,7 +26,12 @@ from localconvert.icons import lucide_icon
 from localconvert.registry import Probe
 from localconvert.strings import EN, PT
 from localconvert.theme import THEMES, apply_theme
-from localconvert.window import MainWindow, PreferencesDialog, plain_tooltip
+from localconvert.window import (
+    MainWindow,
+    PreferencesDialog,
+    ThirdPartyLicensesDialog,
+    plain_tooltip,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -161,7 +166,7 @@ def test_window_converts_files_and_updates_localized_results(
     window.add_files.click()
     wait_until(lambda: window.job is None)
     assert window.table.rowCount() == 2
-    assert not window.convert.isEnabled()
+    assert window.convert.isEnabled()
     window.choose.click()
     window.resize(1366, 768)
     QApplication.processEvents()
@@ -171,22 +176,25 @@ def test_window_converts_files_and_updates_localized_results(
     assert window.convert.isEnabled()
     window._set_language("pt_BR")
     assert "originais" in window.notice.text()
-    assert "estimativa de saída indisponível" in window.size_summary.text()
+    assert "se houver" in window.notice.text()
+    assert "podem ser omitidos" in window.notice.text()
+    assert "só a primeira página" not in window.notice.text()
+    assert not window.size_summary.isVisible()
     window.convert.click()
     wait_until(lambda: window.job is None)
 
     assert (destination / "sintético.jpg").is_file()
     assert window.table.item(0, 1).text() == "PNG"
-    assert window.table.item(1, 4).text() == PT["unrecognized"]
+    assert window.table.item(1, 4).text() == PT["failed"]
     window.table.selectRow(1)
     assert window.details.text() == PT["unrecognized"]
     assert window.progress.value() == 2
     assert "Convertidos 1" in window.status.text()
     assert window.size_summary.isVisible()
-    assert "00:00:" in window.size_summary.text()
+    assert " ms" in window.size_summary.text() or " s" in window.size_summary.text()
 
     window._set_language("en")
-    assert window.table.item(1, 4).text() == EN["unrecognized"]
+    assert window.table.item(1, 4).text() == EN["failed"]
     assert window.details.text() == EN["unrecognized"]
     window.remove.click()
     assert window.sources == [source]
@@ -229,6 +237,7 @@ def test_cancel_button_keeps_interface_responsive(
         _options: Options,
         cancelled: Event,
         _probes: object,
+        _on_start: object,
     ) -> Iterator[Result]:
         entered.set()
         assert cancelled.wait(5)
@@ -336,8 +345,9 @@ def test_preferences_persist_language_appearance_quality_and_destination(
     dialog = PreferencesDialog(window)
     dialog.languageChanged.connect(window._set_language)
     dialog.appearanceChanged.connect(window._set_appearance)
-    dialog.rememberDestinationChanged.connect(window._set_remember_destination)
     dialog.qualityChanged.connect(window._set_default_quality)
+    dialog.destinationModeChanged.connect(window._set_destination_mode)
+    dialog.customDestinationChanged.connect(window._set_custom_destination)
     assert [dialog.tabs.tabText(index) for index in range(dialog.tabs.count())] == [
         PT["settings_general"],
         PT["settings_appearance"],
@@ -349,7 +359,8 @@ def test_preferences_persist_language_appearance_quality_and_destination(
     previous_format = window.formats.currentData()
     dialog.language_combo.setCurrentIndex(dialog.language_combo.findData("en"))
     dialog.appearance_combo.setCurrentIndex(dialog.appearance_combo.findData("light"))
-    dialog.remember_destination_check.setChecked(True)
+    dialog.destination_mode_combo.setCurrentIndex(dialog.destination_mode_combo.findData("custom"))
+    dialog.customDestinationChanged.emit(os.fspath(destination))
     dialog.default_quality.setValue(91)
     assert window.language == "en"
     assert window.appearance_mode == "light"
@@ -368,6 +379,178 @@ def test_preferences_persist_language_appearance_quality_and_destination(
         assert restored.quality.value() == 91
     finally:
         restored.close()
+
+
+def test_preferences_fit_short_sections_and_scroll_component_details(window: MainWindow) -> None:
+    dialog = PreferencesDialog(window)
+    assert dialog.height() == 360
+    initial = dialog.height()
+    dialog.tabs.setCurrentIndex(dialog.SECTIONS.index("components"))
+    QApplication.processEvents()
+    assert dialog.height() > initial
+    scroll = dialog.findChild(QScrollArea, "componentsScroll")
+    assert scroll is not None and scroll.widgetResizable()
+    dialog.tabs.setCurrentIndex(dialog.SECTIONS.index("general"))
+    assert dialog.height() > initial
+    dialog.close()
+
+
+def test_default_destination_is_created_only_when_conversion_starts(
+    app: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    documents = tmp_path / "Documents"
+    monkeypatch.setattr(
+        MainWindow, "_default_destination", staticmethod(lambda: documents / "LocalConvert")
+    )
+    window = MainWindow()
+    try:
+        destination = documents / "LocalConvert"
+        assert window.destination == destination
+        assert not destination.exists()
+        source = tmp_path / "default-target.png"
+        Image.new("RGB", (12, 8), (50, 100, 150)).save(source)
+        window.add_paths([source])
+        wait_until(lambda: window.job is None)
+        assert window.convert.isEnabled()
+        window.formats.setCurrentIndex(window.formats.findData("PNG"))
+        window.convert.click()
+        wait_until(lambda: window.job is None)
+        assert (destination / "default-target.png").is_file()
+    finally:
+        window.close()
+        window.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def test_same_source_destination_keeps_mixed_batch_files_local(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    folders = (tmp_path / "one", tmp_path / "two")
+    sources = []
+    originals = {}
+    for index, folder in enumerate(folders):
+        folder.mkdir()
+        source = folder / f"source-{index}.jpg"
+        Image.new("RGB", (12, 8), (30 + index, 90, 150)).save(source, format="JPEG")
+        sources.append(source)
+        originals[source] = source.read_bytes()
+    window._set_destination_mode("source")
+    assert window.destination is None
+    window.add_paths(sources)
+    wait_until(lambda: window.job is None)
+    window.formats.setCurrentIndex(window.formats.findData("PNG"))
+    window.convert.click()
+    wait_until(lambda: window.job is None)
+    for source in sources:
+        assert source.read_bytes() == originals[source]
+        assert source.with_suffix(".png").is_file()
+
+
+def test_png_compression_presets_and_inline_license_viewer(
+    window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "compression.jpg"
+    Image.new("RGB", (8, 8), (140, 80, 20)).save(source, format="JPEG")
+    window.add_paths([source])
+    wait_until(lambda: window.job is None)
+    window.formats.setCurrentIndex(window.formats.findData("PNG"))
+    assert window.png_compression.value() == 6
+    window.png_presets[1].click()
+    assert window.png_compression.value() == 1
+    assert window.png_presets[1].isChecked()
+    window.png_compression.setValue(4)
+    assert not any(button.isChecked() for button in window.png_presets.values())
+    window._set_language("en")
+    assert "lossless" in window.png_hint.text().lower()
+    assert window.max_side_label.text() == EN["resize_max_side"]
+
+    from localconvert.branding import asset_path
+
+    viewer = ThirdPartyLicensesDialog(window, "en")
+    try:
+        titles = [
+            viewer.document_selector.itemText(index)
+            for index in range(viewer.document_selector.count())
+        ]
+        assert "LICENSE" in titles
+        assert "THIRD_PARTY_NOTICES.md" in titles
+        assert any("lucide" in title.lower() for title in titles)
+        assert viewer.viewer.toPlainText()
+        viewer.document_selector.setCurrentIndex(titles.index("THIRD_PARTY_NOTICES.md"))
+        assert "Lucide" in viewer.viewer.toPlainText()
+        assert viewer.language == "en"
+
+        read_text = Path.read_text
+        unavailable = viewer.documents[titles.index("THIRD_PARTY_NOTICES.md")][0]
+
+        def fail_for_notice(path: Path, *args: object, **kwargs: object) -> str:
+            if path == unavailable:
+                raise OSError("synthetic unavailable license")
+            return read_text(path, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "read_text", fail_for_notice)
+        viewer.document_selector.setCurrentIndex(titles.index("LICENSE"))
+        viewer.document_selector.setCurrentIndex(titles.index("THIRD_PARTY_NOTICES.md"))
+        assert EN["license_unavailable"] in viewer.viewer.toPlainText()
+        assert asset_path("localconvert.svg").is_file()
+    finally:
+        viewer.close()
+
+
+def test_settings_button_survives_restart_import_conversion_and_repeated_dialogs(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    def open_and_close(owner: MainWindow) -> None:
+        observed: list[bool] = []
+
+        def close_dialog() -> None:
+            dialog = owner.preferences_dialog
+            observed.append(dialog is not None and dialog.isVisible())
+            if dialog is not None:
+                dialog.accept()
+
+        QTimer.singleShot(10, close_dialog)
+        owner.settings_button.click()
+        assert observed == [True]
+        assert owner.preferences_dialog is not None
+        assert not owner.preferences_dialog.isVisible()
+
+    source = tmp_path / "settings-button.png"
+    Image.new("RGBA", (24, 18), (64, 96, 144, 180)).save(source)
+    destination = tmp_path / "settings-button-output"
+    destination.mkdir()
+    window.add_paths([source])
+    wait_until(lambda: window.job is None)
+    window.set_destination(destination)
+
+    for language, appearance in (("en", "light"), ("pt_BR", "dark"), ("en", "dark")):
+        window._set_language(language)
+        window._set_appearance(appearance)
+        open_and_close(window)
+
+    png_index = window.formats.findData("PNG")
+    assert png_index >= 0
+    window.formats.setCurrentIndex(png_index)
+    window._start_batch()
+    wait_until(lambda: window.job is None)
+    assert window.results[source].issue is None
+    assert window.results[source].output is not None
+    open_and_close(window)
+
+    restored = MainWindow()
+    try:
+        assert restored.language == "en"
+        assert restored.appearance_mode == "dark"
+        restored.add_paths([source])
+        wait_until(lambda: restored.job is None)
+        open_and_close(restored)
+        open_and_close(restored)
+    finally:
+        restored.close()
+        wait_until(lambda: restored.job is None)
+        restored.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        QApplication.processEvents()
 
 
 def test_supported_formats_action_opens_the_components_section(
@@ -659,7 +842,7 @@ def test_contextual_advanced_options_remain_reachable_in_short_window(
         Image.new("RGB", (8, 6), (40, 70, 110)).save(source)
     window.add_paths(sources)
     wait_until(lambda: window.job is None)
-    assert window.notice.isVisible()
+    assert window.notice_summary.isVisible()
 
     scroll = window.findChild(QScrollArea, "settingsScroll")
     assert scroll is not None
