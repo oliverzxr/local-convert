@@ -82,8 +82,10 @@ reported 118 passed and 17 skipped, with no failed test or traceback; one
 retry and the equivalent pull request job returned code 0. To make shutdown
 explicit, the fixture now cancels/waits for any remaining Qt job, closes
 top-level widgets, and processes deferred deletions. The full suite was run
-twice locally after this change, both with exit code 0; the newest CI run
-remains a release gate.
+twice locally after this change, both with exit code 0. Commit `b6af074` then
+passed all five jobs in the
+[final GitHub Actions run](https://github.com/oliverzxr/local-convert/actions/runs/49009860515),
+including all four OS/Python combinations and the portable ZIP build/smoke.
 
 The final release result and download-link checks will be recorded after the
 authorized publication.

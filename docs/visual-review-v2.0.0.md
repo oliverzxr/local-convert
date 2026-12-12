@@ -85,8 +85,10 @@ aprovados e 17 ignorados, sem teste falho ou traceback; uma repetição e o job
 equivalente do pull request retornaram código 0. Para tornar o encerramento
 explícito, o fixture agora cancela/aguarda qualquer job Qt restante, fecha
 widgets de topo e processa exclusões adiadas. A suíte repetida duas vezes no
-Windows local depois dessa alteração retornou código 0; o CI da revisão mais
-recente permanece como gate de release.
+Windows local depois dessa alteração retornou código 0. Em seguida, o commit
+`b6af074` passou nos cinco jobs da
+[execução final do GitHub Actions](https://github.com/oliverzxr/local-convert/actions/runs/49009860515),
+incluindo as quatro combinações de SO/Python e o build/smoke do ZIP portátil.
 
 O resultado final da release e a checagem dos links de download serão
 registrados após a publicação autorizada.
