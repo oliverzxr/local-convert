@@ -62,19 +62,22 @@ mantêm o indicador nativo de Qt. A marca Transform é independente do conjunto 
 
 ## Preferências e seletores
 
-O botão único de configurações reúne aparência do sistema, tema claro/escuro,
-idioma e Sobre. Idioma e aparência são persistidos em `QSettings`. Os seletores
-de categoria e formato mantêm o estilo Qt ativo, recebem chevron Lucide e
-reposicionam o popup junto ao controle em cada abertura; eles abrem abaixo quando
-há espaço, sobem ou se limitam à área útil da tela nos demais casos. A busca só
-aparece quando a categoria oferece uma lista extensa. Os destinos vêm da matriz
-de compatibilidade já existente.
+O botão único abre uma janela de preferências com seções Geral, Aparência,
+Conversão, Formatos e componentes e Sobre. Idioma, aparência, qualidade JPEG
+padrão e a pasta de saída opcional são persistidos localmente. Os seletores de
+categoria e formato mantêm o estilo Qt ativo, recebem chevrons SVG Lucide e
+reposicionam os popups em relação ao controle; eles abrem abaixo quando há
+espaço, sobem ou ficam limitados à área útil da tela nos demais casos. A busca
+de formato aparece dentro do popup e altera apenas os itens apresentados, sem
+reconstruir o modelo confirmado. Os destinos continuam vindo da matriz de
+compatibilidade existente e os cabeçalhos de grupo não são selecionáveis.
 
-A fila vazia apresenta instruções, ação para importar e os tipos reconhecidos.
-Categoria, formato e progresso permanecem sem seleção até importar arquivos. O
-controle de qualidade combina slider e entrada numérica; os presets 70, 85 e 95
-ficam disponíveis somente para JPEG. Os demais formatos preservam os parâmetros
-próprios de seus encoders.
+A fila vazia apresenta um conjunto curto de instruções para arrastar, selecionar
+arquivos ou adicionar uma pasta; o acesso a formatos suportados abre a seção
+contextual de componentes. Categoria, formato e progresso permanecem sem
+seleção até importar arquivos. O controle de qualidade combina slider e entrada
+numérica; os presets 70, 85 e 95 ficam disponíveis somente para JPEG. Os demais
+formatos preservam os parâmetros próprios de seus encoders.
 
 ## Componentes e estados
 
@@ -83,18 +86,20 @@ próprios de seus encoders.
   cor muito próxima ao fundo.
 - Fila: vazia, carregando, pronta, selecionada, convertendo, concluída, com
   avisos, falha e cancelamento.
-- Progresso: estado global e por arquivo onde os dados atuais permitem; não
-  estimar taxa ou tempo restante sem medições disponíveis.
-- Diálogo Sobre integrado à marca, com versão do pacote, licença e link do
-  repositório.
+- Progresso: quantidade concluída e tempo decorrido medidos. Não há arquivo
+  ativo, progresso interno de encoder nem ETA expostos pelo worker atual.
+- Tamanho estimado de saída: indisponível até a conversão. Não se prevê tamanho
+  por multiplicadores; uma amostragem confiável exigiria outra camada de cálculo
+  e validação por rota.
+- A janela de preferências inclui Sobre com logo, versão do pacote, privacidade,
+  desenvolvedor, licença, GitHub e avisos de terceiros.
 - Temas: tokens semânticos são aplicados por QPalette/QSS; interações preservam
   foco perceptível nos dois temas.
 
 ## Layout de referência
 
 ```text
-┌ marca / privacidade local / idioma / preferências ───────────────────┐
-│ Preparar conversão                                                   │
+┌ marca / privacidade local / preferências ────────────────────────────┐
 │ ┌ fila e área de soltar (ampla) ───────────┐ ┌ saída contextual ───┐ │
 │ │ arquivo · formato · tamanho · estado     │ │ formato e opções     │ │
 │ │                                          │ │ avançadas e destino  │ │

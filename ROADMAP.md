@@ -24,6 +24,10 @@ Esta branch não é uma release estável e não foi publicada.
   pequenos.
 - [x] Organizar documentação e capturas da aplicação com arquivos sintéticos.
 - [x] Isolar o build portátil e verificar os recursos empacotados.
+- [x] Separar busca do modelo de saída, reorganizar preferências e corrigir
+  pluralização e feedback de tempo.
+- [x] Documentar a indisponibilidade de estimativa prévia confiável sem amostrar
+  e recodificar entradas.
 - [ ] Fazer homologação visual e funcional final pelo mantenedor.
 - [ ] Executar o CI Windows/Linux após eventual autorização para publicação.
 - [ ] Decidir a data e os critérios de estabilidade antes de criar uma release.
@@ -31,3 +35,16 @@ Esta branch não é uma release estável e não foi publicada.
 As pendências de homologação e CI são gates de manutenção; não alteram o escopo
 visual aprovado. A v1.1.0 segue como última versão publicada até que uma release
 seja autorizada.
+
+## Ideias futuras (fora do escopo da primeira v2.0)
+
+- **CLI:** avaliar uma interface de linha de comando que reutilize o mesmo
+  registro de rotas, opções, limites de segurança e motor de conversão. Não
+  duplicar lógica nem acrescentar serviços externos.
+- **Estimativa de tamanho:** pesquisar intervalos por formato e configuração,
+  usando amostragem limitada ou prévia sob demanda somente após validar custo,
+  cancelamento, memória e precisão por encoder. Até então, a interface informa
+  que a previsão não está disponível e mostra os tamanhos reais após concluir.
+- **ETA e arquivo ativo:** reavaliar quando o worker puder fornecer eventos
+  confiáveis de início, conclusão e progresso por arquivo. Não apresentar ETA
+  antes de haver medições suficientes.

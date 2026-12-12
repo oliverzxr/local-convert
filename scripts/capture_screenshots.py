@@ -11,13 +11,13 @@ from threading import Event
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PIL import Image, ImageDraw
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QEvent, QSettings
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QApplication, QScrollArea
 
 import localconvert.window as window_module
 from localconvert import jobs
-from localconvert.window import AboutDialog, MainWindow
+from localconvert.window import MainWindow, PreferencesDialog
 
 ROOT = Path(__file__).resolve().parents[1]
 SCREENSHOTS = ROOT / "docs" / "screenshots"
@@ -110,7 +110,7 @@ def main() -> None:
                 window.resize(1366, 768)
                 window.show()
                 app.processEvents()
-                stem = f"v2.0-r2-{{state}}-{mode}-{suffix}.png"
+                stem = f"v2.0-r3-{{state}}-{mode}-{suffix}.png"
                 save(window, stem.format(state="empty"))
 
                 folder = temporary_root / f"{mode}-{suffix}"
@@ -123,6 +123,18 @@ def main() -> None:
                 window.set_destination(destination)
                 app.processEvents()
                 save(window, stem.format(state="queue"))
+                window.formats.showPopup()
+                app.processEvents()
+                groups_path = SCREENSHOTS / f"v2.0-r3-search-groups-{mode}-{suffix}.png"
+                if not window.formats.search_popup.grab().save(str(groups_path), "PNG"):
+                    raise SystemExit(f"Could not capture format groups: {groups_path}")
+                window.formats.search_edit.setText("no-such-format")
+                app.processEvents()
+                search_path = SCREENSHOTS / f"v2.0-r3-search-empty-{mode}-{suffix}.png"
+                if not window.formats.search_popup.grab().save(str(search_path), "PNG"):
+                    raise SystemExit(f"Could not capture format search: {search_path}")
+                window.formats.hidePopup()
+                app.processEvents()
 
                 original_batch = jobs.convert_batch
                 started = Event()
@@ -151,14 +163,17 @@ def main() -> None:
                     save(window, stem.format(state="details"))
                     scrollbar.setValue(0)
                     app.processEvents()
-                about = AboutDialog(language, mode, window)
-                about.show()
+                preferences = PreferencesDialog(window, "about")
+                preferences.show()
                 app.processEvents()
-                path = SCREENSHOTS / stem.format(state="about")
-                if not about.grab().save(str(path), "PNG"):
+                path = SCREENSHOTS / stem.format(state="preferences")
+                if not preferences.grab().save(str(path), "PNG"):
                     raise SystemExit(f"Could not capture screenshot: {path}")
-                about.close()
+                preferences.close()
                 window.close()
+                preferences.deleteLater()
+                window.deleteLater()
+                app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
                 app.processEvents()
 
 
