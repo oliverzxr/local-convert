@@ -4,21 +4,48 @@ from pathlib import Path
 from threading import Event
 from time import monotonic
 
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
 import pytest
 from PIL import Image
-from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QSettings, Qt, QUrl
 from PySide6.QtGui import QDragEnterEvent, QDropEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QFileDialog, QScrollArea
+from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QScrollArea
 
+import localconvert.window as window_module
 from localconvert import jobs
 from localconvert.core import Issue, Notice, Options, Result
+from localconvert.icons import lucide_icon
 from localconvert.registry import Probe
 from localconvert.strings import EN, PT
 from localconvert.theme import THEMES, apply_theme
-from localconvert.window import MainWindow, plain_tooltip
+from localconvert.window import AboutDialog, MainWindow, plain_tooltip
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+@pytest.fixture(autouse=True)
+def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    QSettings.setPath(
+        QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path / "settings")
+    )
+    settings = QSettings(
+        QSettings.Format.IniFormat,
+        QSettings.Scope.UserScope,
+        "LocalConvert",
+        "LocalConvert",
+    )
+    settings.clear()
+    settings.sync()
+    monkeypatch.setattr(
+        window_module,
+        "QSettings",
+        lambda organization, application: QSettings(
+            QSettings.Format.IniFormat,
+            QSettings.Scope.UserScope,
+            organization,
+            application,
+        ),
+    )
 
 
 @pytest.fixture(scope="module")
@@ -91,6 +118,13 @@ def test_brand_identity_is_present_in_window(window: MainWindow) -> None:
     )
 
 
+def test_interface_icon_assets_render_for_both_themes() -> None:
+    for mode in ("dark", "light"):
+        for name in ("settings", "chevron-down", "image", "file-plus", "lock-keyhole"):
+            icon = lucide_icon(name, mode, 16)
+            assert not icon.isNull()
+
+
 def test_window_converts_files_and_updates_localized_results(
     window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -112,7 +146,7 @@ def test_window_converts_files_and_updates_localized_results(
     assert not window.convert.isEnabled()
     window.choose.click()
     assert window.convert.isEnabled()
-    window.languages.setCurrentIndex(window.languages.findData("pt_BR"))
+    window._set_language("pt_BR")
     assert "preservação" in window.notice.text()
     window.convert.click()
     wait_until(lambda: window.job is None)
@@ -126,7 +160,7 @@ def test_window_converts_files_and_updates_localized_results(
     assert "Convertidos 1" in window.status.text()
     assert window.size_summary.isVisible()
 
-    window.languages.setCurrentIndex(window.languages.findData("en"))
+    window._set_language("en")
     assert window.table.item(1, 4).text() == EN["unrecognized"]
     assert window.details.text() == EN["unrecognized"]
     window.remove.click()
@@ -182,10 +216,12 @@ def test_cancel_button_keeps_interface_responsive(
     window.convert.click()
     wait_until(entered.is_set)
     assert window.cancel.isVisible()
+    assert window.progress.isVisible()
     assert not window.convert.isEnabled()
     window.cancel.click()
     wait_until(lambda: window.job is None)
     assert window.table.item(0, 4).text() == window.t("cancelled")
+    assert not window.progress.isVisible()
     assert window.convert.isEnabled()
 
 
@@ -193,7 +229,7 @@ def test_privacy_indicator_is_localized_and_tooltips_treat_paths_as_text(
     window: MainWindow,
 ) -> None:
     for language in ("pt_BR", "en"):
-        window.languages.setCurrentIndex(window.languages.findData(language))
+        window._set_language(language)
         assert window.privacy.isVisible()
         assert window.privacy.text() == window.t("privacy")
     assert (
@@ -224,19 +260,216 @@ def test_heterogeneous_queue_can_convert_selected_rows(window: MainWindow, tmp_p
 
 def test_theme_language_and_brand_assets_stay_in_sync(window: MainWindow) -> None:
     assert not window.notice.isVisible()
+    window._set_appearance("dark")
     dark_color = window.windowIcon().pixmap(16, 16).toImage().pixelColor(1, 8)
     assert dark_color.name() == "#202026"
 
-    window._set_theme("light")
+    window._set_appearance("light")
     light_color = window.windowIcon().pixmap(16, 16).toImage().pixelColor(1, 8)
     assert light_color.name() == "#f1f0f5"
     assert window.theme_mode == "light"
 
-    window.languages.setCurrentIndex(window.languages.findData("en"))
+    window._set_language("en")
     assert window.workspace_title.text() == EN["workspace_title"]
     assert window.advanced_toggle.text() == EN["advanced"]
-    window.languages.setCurrentIndex(window.languages.findData("pt_BR"))
+    window._set_language("pt_BR")
     assert window.workspace_title.text() == PT["workspace_title"]
+
+
+def test_empty_state_has_no_preselected_output_or_idle_progress(window: MainWindow) -> None:
+    assert not window.empty_icon.pixmap().isNull()
+    assert window.category.count() == 0
+    assert window.category.currentData() is None
+    assert not window.category.isEnabled()
+    assert window.category.placeholderText() == window.t("category_placeholder")
+    assert window.formats.count() == 0
+    assert window.formats.currentData() is None
+    assert not window.formats.isEnabled()
+    assert window.formats.placeholderText() == window.t("format_import_hint")
+    assert window.queue_stack.currentWidget() is window.drop
+    assert not window.toolbar_frame.isVisible()
+    assert window.optional_dependencies.text() == window.t("optional_dependencies")
+    assert not window.progress.isVisible()
+
+
+def test_preferences_menu_persists_language_and_appearance(window: MainWindow) -> None:
+    window._set_language("en")
+    window._set_appearance("light")
+    assert window.settings_button.menu() is window.settings_menu
+    assert not window.findChild(type(window.settings_button), "themeToggle")
+    assert [action.text() for action in window.appearance_menu.actions()] == [
+        EN["theme_system"],
+        EN["theme_light"],
+        EN["theme_dark"],
+    ]
+    assert [action.text() for action in window.language_menu.actions()] == [
+        "Português (Brasil)",
+        "English",
+    ]
+
+    restored = MainWindow()
+    try:
+        assert restored.language == "en"
+        assert restored.appearance_mode == "light"
+        assert restored.theme_mode == "light"
+    finally:
+        restored.close()
+
+
+def test_format_selection_search_and_jpeg_quality_presets(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    source = tmp_path / "synthetic.png"
+    Image.new("RGB", (12, 8), (90, 70, 50)).save(source)
+    window.add_paths([source])
+    wait_until(lambda: window.job is None)
+
+    assert window.formats.currentData() == "JPEG"
+    assert window.formats.currentText() == "JPG / JPEG"
+    full_targets = set(window.available_targets)
+    assert window.formats.count() >= 10
+    assert window.format_search.isVisible()
+    window.format_search.setText("png")
+    assert [window.formats.itemData(i) for i in range(window.formats.count())] == ["PNG"]
+    assert window.formats.currentData() is None
+    assert not window.convert.isEnabled()
+    window.format_search.clear()
+    assert set(window.available_targets) == full_targets
+    assert window.formats.currentData() == "JPEG"
+
+    assert window.quality.value() == window.quality_slider.value() == 85
+    window.quality_presets[70].click()
+    assert window.quality.value() == window.quality_slider.value() == 70
+    window.quality_slider.setValue(95)
+    assert window.quality.value() == 95
+    assert window.quality_presets[95].isChecked()
+    window.quality.setFocus()
+    window.quality.selectAll()
+    QTest.keyClicks(window.quality, "88")
+    QTest.keyClick(window.quality, Qt.Key.Key_Enter)
+    assert window.quality.value() == window.quality_slider.value() == 88
+
+    png_index = window.formats.findData("PNG")
+    window.formats.setCurrentIndex(png_index)
+    assert not window.quality_presets_widget.isVisible()
+    assert window.png_compression.value() == 6
+    window.quality.setValue(70)
+    assert window.png_compression.value() == 6
+
+
+def test_language_theme_popup_placement_escape_and_outside_click(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    source = tmp_path / "popup.png"
+    Image.new("RGB", (12, 8), (10, 20, 30)).save(source)
+    window.add_paths([source])
+    wait_until(lambda: window.job is None)
+    window.resize(1366, 768)
+    window.show()
+
+    combo = window.category
+    for language, mode in (("pt_BR", "dark"), ("en", "light"), ("pt_BR", "system"), ("en", "dark")):
+        window._set_language(language)
+        window._set_appearance(mode)
+        QApplication.processEvents()
+        combo.setFocus()
+        assert window.focusWidget() is combo
+        combo.showPopup()
+        QTest.qWait(30)
+        popup = combo.view().window()
+        assert popup.isVisible()
+        available = combo.screen().availableGeometry()
+        geometry = popup.geometry()
+        assert available.left() <= geometry.left() <= available.right()
+        assert available.top() <= geometry.top() <= available.bottom()
+        assert geometry.right() <= available.right()
+        assert geometry.bottom() <= available.bottom()
+        anchor_below = combo.mapToGlobal(QPoint(0, combo.height())).y() + 2
+        if geometry.height() <= available.bottom() + 1 - anchor_below:
+            assert geometry.top() == anchor_below
+        QTest.keyClick(popup, Qt.Key.Key_Escape)
+        QApplication.processEvents()
+        assert not popup.isVisible()
+
+    combo.showPopup()
+    QApplication.processEvents()
+    QTest.keyClick(combo.view(), Qt.Key.Key_Down)
+    QTest.keyClick(combo.view(), Qt.Key.Key_Return)
+    QApplication.processEvents()
+    assert combo.currentData() == "pdf"
+    assert not combo.view().window().isVisible()
+    QTest.mouseMove(combo.chevron, QPoint(combo.chevron.width() // 2, combo.chevron.height() // 2))
+
+    combo.setCurrentIndex(combo.findData("images"))
+    combo.showPopup()
+    QTest.qWait(20)
+    popup = combo.view().window()
+    assert popup.isVisible()
+    QTest.mouseClick(window.workspace_title, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert not popup.isVisible()
+
+    available = combo.screen().availableGeometry()
+    window.move(available.left(), available.bottom() - 100)
+    QApplication.processEvents()
+    combo.showPopup()
+    QTest.qWait(30)
+    popup = combo.view().window()
+    geometry = popup.geometry()
+    anchor_below = combo.mapToGlobal(QPoint(0, combo.height())).y() + 2
+    assert available.top() <= geometry.top() and geometry.bottom() <= available.bottom()
+    if available.bottom() + 1 - anchor_below < geometry.height():
+        assert geometry.bottom() < anchor_below
+    combo.hidePopup()
+
+
+def test_missing_optional_media_dependency_is_explained(window: MainWindow, tmp_path: Path) -> None:
+    source = tmp_path / "audio.mp3"
+    source.write_bytes(b"synthetic")
+    found = Probe(kind="MP3", size=9, issue=Issue.MEDIA_REQUIRED)
+    window._add_discovered([source], [], {source: found})
+    assert window.category.count() == 0
+    assert window.formats.count() == 0
+    assert window.t("media_required") in window.notice.text()
+
+
+def test_about_dialog_uses_real_version_and_theme_logo(window: MainWindow) -> None:
+    from localconvert import __version__
+    from localconvert.branding import asset_path
+
+    window._set_appearance("light")
+    dialog = AboutDialog(window.language, window.theme_mode, window)
+    assert dialog.version_label.text() == f"v{__version__}"
+    logo = dialog.findChild(QLabel, "aboutLogo")
+    assert logo is not None and logo.pixmap() is not None
+    assert window.t("about_license") in [widget.text() for widget in dialog.findChildren(QLabel)]
+    assert asset_path("localconvert-light.png").is_file()
+
+
+def test_about_action_uses_current_theme_language_and_parent(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    observed: dict[str, object] = {}
+
+    class DialogStub:
+        def __init__(self, language: str, theme: str, parent: MainWindow) -> None:
+            observed.update(language=language, theme=theme, parent=parent)
+
+        def exec(self) -> int:
+            observed["opened"] = True
+            return 0
+
+    monkeypatch.setattr("localconvert.window.AboutDialog", DialogStub)
+    window._set_language("en")
+    window._set_appearance("light")
+    window.about_action.trigger()
+
+    assert observed == {
+        "language": "en",
+        "theme": "light",
+        "parent": window,
+        "opened": True,
+    }
 
 
 def test_contextual_advanced_options_remain_reachable_in_short_window(
@@ -283,6 +516,17 @@ def test_long_queue_keeps_rows_scrollable(window: MainWindow, tmp_path: Path) ->
         "queue_summary", count=120, size=window._size(120 * 1024)
     )
     assert window.table.verticalScrollBar().maximum() > 0
+
+
+def test_long_destination_path_is_elided_but_remains_available(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    destination = tmp_path / ("long-folder-name-" * 4) / "output"
+    window.destination_text.setFixedWidth(110)
+    window.set_destination(destination)
+    assert "…" in window.destination_text.text()
+    assert window.destination_text.toolTip() == plain_tooltip(str(destination))
+    assert window.destination_text.accessibleDescription() == str(destination)
 
 
 def test_keyboard_focus_can_reach_primary_controls(window: MainWindow) -> None:

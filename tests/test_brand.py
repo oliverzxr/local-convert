@@ -79,11 +79,3 @@ def test_png_wordmark_and_ico_exports_have_expected_sizes() -> None:
             assert image.size == (1240, 240)
     with Image.open(ASSETS / "localconvert.ico") as icon:
         assert {(size, size) for size in sizes} <= set(icon.info["sizes"])
-
-
-def test_spin_arrows_have_theme_specific_visible_pixels() -> None:
-    for mode in ("dark", "light"):
-        for direction in ("up", "down"):
-            with Image.open(ASSETS / f"localconvert-spin-{direction}-{mode}.png") as arrow:
-                assert arrow.size == (8, 6)
-                assert arrow.getchannel("A").getbbox() is not None

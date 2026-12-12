@@ -52,17 +52,6 @@ def export_mark_sizes() -> None:
     sheet.save(target)
 
 
-def export_spin_arrows() -> None:
-    for mode, color in (("dark", "#A4A3AE"), ("light", "#62616B")):
-        for direction, points in (
-            ("up", ((1, 5), (4, 1), (7, 5))),
-            ("down", ((1, 1), (4, 5), (7, 1))),
-        ):
-            image = Image.new("RGBA", (8, 6), (0, 0, 0, 0))
-            ImageDraw.Draw(image).polygon(points, fill=color)
-            image.save(ASSETS / f"localconvert-spin-{direction}-{mode}.png")
-
-
 def main() -> None:
     app = QGuiApplication.instance() or QGuiApplication([])
     marks = (
@@ -79,7 +68,6 @@ def main() -> None:
     for name in ("variant-a", "variant-b"):
         render_svg(prototypes / f"{name}.svg", prototypes / f"{name}.png", 1440, 900)
     export_mark_sizes()
-    export_spin_arrows()
     app.processEvents()
 
 

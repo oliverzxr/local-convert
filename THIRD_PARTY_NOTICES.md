@@ -16,6 +16,7 @@ contains software governed by the notices and licenses listed below.
 | python-docx, python-pptx, lxml, openpyxl, striprtf and defusedxml | Individual package notices and license texts accompany the Windows bundle when provided by the distribution. [python-docx](https://github.com/python-openxml/python-docx), [python-pptx](https://github.com/scanny/python-pptx), [lxml](https://lxml.de/), [openpyxl](https://openpyxl.readthedocs.io/), [striprtf](https://github.com/joshy/striprtf), [defusedxml](https://github.com/tiran/defusedxml). |
 | CPython | Python Software Foundation license. [CPython releases and sources](https://www.python.org/downloads/source/). |
 | PyInstaller 6.22.3 bootloader | GPL v2 or later with the PyInstaller bootloader exception. [PyInstaller source and license](https://github.com/pyinstaller/pyinstaller/tree/v6.22.3). |
+| Lucide SVG icons | ISC, with MIT notices for selected icons derived from Feather; see [`licenses/lucide-ISC.txt`](licenses/lucide-ISC.txt). [Lucide source](https://github.com/lucide-icons/lucide/tree/1.90.0). |
 
 The build keeps Qt and libvips DLLs, plugins and Python extension modules as separate
 files under `_internal`. Users may replace those libraries with compatible

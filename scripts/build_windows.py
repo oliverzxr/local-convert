@@ -71,16 +71,19 @@ def main() -> None:
     if not executable.is_file():
         raise SystemExit(f"Windows executable missing from build: {executable}")
     assets = ROOT / "src" / "localconvert" / "assets"
-    for source in assets.glob("localconvert*"):
-        if not source.is_file():
-            continue
-        if not any(
-            path.name == source.name
-            and path.parent.name == "assets"
-            and path.parent.parent.name == "localconvert"
+    required_assets = [
+        path
+        for path in assets.rglob("*")
+        if path.is_file() and path.suffix.lower() in {".svg", ".png", ".ico"}
+    ]
+    for source in required_assets:
+        suffix = (Path("localconvert") / "assets" / source.relative_to(assets)).parts
+        packaged = any(
+            path.is_file() and path.relative_to(bundle).parts[-len(suffix) :] == suffix
             for path in bundle.rglob(source.name)
-        ):
-            raise SystemExit(f"Packaged identity asset missing from bundle: {source.name}")
+        )
+        if not packaged:
+            raise SystemExit(f"Packaged application asset missing from bundle: {source.name}")
     if not any(path.parent.name == "pypdfium2_raw" for path in bundle.rglob("version.json")):
         raise SystemExit("Packaged pypdfium2_raw/version.json missing from bundle.")
 

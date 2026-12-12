@@ -2,21 +2,36 @@
 
 EN = {
     "selection_only": "Convert selected rows only",
+    "tagline": "Transform files. Stay local.",
     "workspace_title": "Prepare a conversion",
     "workspace_hint": "Choose a compatible output for your files.",
-    "empty_title": "Drop files here to begin",
-    "empty_hint": "or use Add files to browse this computer",
+    "empty_title": "Bring files into your workspace",
+    "empty_hint": (
+        "Choose files or folders, or drop them here. Compatible outputs appear after import."
+    ),
+    "supported_types": "Images · PDF · documents · spreadsheets · presentations · audio · video",
+    "optional_dependencies": (
+        "Audio and video conversion needs local FFmpeg. HEIF and JXL need optional codecs."
+    ),
     "queue_summary": "{count} files ready · {size} total",
     "output_settings": "Output",
     "output_hint": "One compatible format for this selection",
+    "output_unavailable": "No compatible formats for this selection",
     "advanced": "Advanced options",
     "advanced_hide": "Hide advanced options",
-    "toggle_theme": "Toggle color theme",
-    "settings_menu": "Application menu",
+    "settings_menu": "Settings",
     "theme_dark": "Dark theme",
     "theme_light": "Light theme",
+    "theme_system": "Use system appearance",
+    "language": "Language",
     "appearance": "Appearance",
     "about": "About LocalConvert",
+    "about_description": "Batch file conversion for your desktop.",
+    "about_privacy": (
+        "Files are processed on this device. LocalConvert does not upload files or use telemetry."
+    ),
+    "about_license": "MIT License",
+    "about_github": "Open the LocalConvert GitHub repository",
     "about_text": (
         "LocalConvert converts files on this device. Files are not uploaded and the app has "
         "no telemetry."
@@ -24,6 +39,19 @@ EN = {
     "open_output": "Open converted file",
     "open_destination": "Open destination folder",
     "category": "Category",
+    "category_placeholder": "After import",
+    "format_placeholder": "Choose a format",
+    "format_import_hint": "After import",
+    "search_formats": "Search formats",
+    "expand_options": "Expand options",
+    "jpeg_format": "JPG / JPEG",
+    "optional_media": "Requires local FFmpeg and FFprobe",
+    "optional_extended": "Requires an optional image codec",
+    "quality_tip": "Higher quality can increase file size; results depend on the image.",
+    "jpeg_quality_tip": "Higher JPEG quality can increase file size; results depend on the image.",
+    "quality_compact": "Compact",
+    "quality_balanced": "Balanced",
+    "quality_high": "High quality",
     "pdf": "PDF",
     "documents": "Documents",
     "tables": "Spreadsheets",
@@ -149,21 +177,38 @@ EN = {
 
 PT = {
     "selection_only": "Converter só a seleção",
+    "tagline": "Transforme arquivos. Mantenha tudo local.",
     "workspace_title": "Prepare uma conversão",
     "workspace_hint": "Escolha uma saída compatível para seus arquivos.",
-    "empty_title": "Solte arquivos aqui para começar",
-    "empty_hint": "ou use Adicionar arquivos para procurar neste computador",
+    "empty_title": "Adicione arquivos ao espaço de trabalho",
+    "empty_hint": (
+        "Escolha arquivos ou pastas, ou solte-os aqui. "
+        "As saídas compatíveis aparecem após a importação."
+    ),
+    "supported_types": "Imagens · PDF · documentos · planilhas · apresentações · áudio · vídeo",
+    "optional_dependencies": (
+        "Conversões de áudio e vídeo exigem FFmpeg local. HEIF e JXL exigem codecs opcionais."
+    ),
     "queue_summary": "{count} arquivos prontos · {size} no total",
     "output_settings": "Saída",
     "output_hint": "Um formato compatível para esta seleção",
+    "output_unavailable": "Nenhum formato compatível para esta seleção",
     "advanced": "Opções avançadas",
     "advanced_hide": "Ocultar opções avançadas",
-    "toggle_theme": "Alternar tema de cores",
-    "settings_menu": "Menu do aplicativo",
+    "settings_menu": "Configurações",
     "theme_dark": "Tema escuro",
     "theme_light": "Tema claro",
+    "theme_system": "Usar aparência do sistema",
+    "language": "Idioma",
     "appearance": "Aparência",
     "about": "Sobre o LocalConvert",
+    "about_description": "Conversão de arquivos em lote para seu computador.",
+    "about_privacy": (
+        "Os arquivos são processados neste dispositivo. "
+        "O LocalConvert não envia arquivos nem usa telemetria."
+    ),
+    "about_license": "Licença MIT",
+    "about_github": "Abrir o repositório do LocalConvert no GitHub",
     "about_text": (
         "O LocalConvert converte arquivos neste dispositivo. Os arquivos não são enviados e o "
         "aplicativo não tem telemetria."
@@ -171,6 +216,21 @@ PT = {
     "open_output": "Abrir arquivo convertido",
     "open_destination": "Abrir pasta de destino",
     "category": "Categoria",
+    "category_placeholder": "Após importar",
+    "format_placeholder": "Escolha um formato",
+    "format_import_hint": "Após importar",
+    "search_formats": "Buscar formatos",
+    "expand_options": "Expandir opções",
+    "jpeg_format": "JPG / JPEG",
+    "optional_media": "Exige FFmpeg e FFprobe locais",
+    "optional_extended": "Exige um codec de imagem opcional",
+    "quality_tip": "Qualidade maior pode aumentar o tamanho; o resultado depende da imagem.",
+    "jpeg_quality_tip": (
+        "Qualidade JPEG maior pode aumentar o tamanho; o resultado depende da imagem."
+    ),
+    "quality_compact": "Compacto",
+    "quality_balanced": "Equilibrado",
+    "quality_high": "Alta qualidade",
     "pdf": "PDF",
     "documents": "Documentos",
     "tables": "Planilhas",

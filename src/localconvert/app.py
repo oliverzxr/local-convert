@@ -72,6 +72,7 @@ def _smoke_test(window: MainWindow) -> int:
 def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("LocalConvert")
+    app.setOrganizationName("LocalConvert")
     app.setWindowIcon(QIcon(str(asset_path("localconvert.png"))))
     apply_theme(app)
     window = MainWindow()
