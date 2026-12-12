@@ -575,8 +575,8 @@ class PreferencesDialog(QDialog):
         self.language = window.language
         self.theme_mode = window.theme_mode
         self.appearance_mode = window.appearance_mode
-        self.setMinimumSize(600, 320)
-        self.resize(680, 360)
+        self.setMinimumSize(820, 320)
+        self.resize(820, 360)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 16, 18, 16)
@@ -817,31 +817,49 @@ class PreferencesDialog(QDialog):
         self.about_privacy.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.about_privacy)
         self.about_source = QLabel()
-        self.about_developer = QLabel()
-        self.about_author = QLabel()
-        self.about_author.setTextFormat(Qt.TextFormat.RichText)
-        self.about_author.setOpenExternalLinks(True)
-        for label in (
-            self.about_source,
-            self.about_developer,
-            self.about_author,
-        ):
-            label.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-            layout.addWidget(label)
+        self.about_source.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        layout.addWidget(self.about_source)
+        self.about_author_row = QWidget()
+        author_layout = QHBoxLayout(self.about_author_row)
+        author_layout.setContentsMargins(0, 0, 0, 0)
+        author_layout.setSpacing(3)
+        author_layout.addStretch()
+        self.about_author_prefix = QLabel()
+        author_layout.addWidget(self.about_author_prefix)
+        self.about_author_link = QToolButton()
+        self.about_author_link.setObjectName("aboutAuthorLink")
+        self.about_author_link.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.about_author_link.setAutoRaise(True)
+        self.about_author_link.setIconSize(QSize(16, 16))
+        self.about_author_link.clicked.connect(lambda _checked=False: self._open_author_profile())
+        author_layout.addWidget(self.about_author_link)
+        author_layout.addStretch()
+        layout.addWidget(self.about_author_row)
         links = QHBoxLayout()
+        self.about_actions_layout = links
+        links.setSpacing(8)
         links.addStretch()
         self.repository_button = QPushButton()
-        self.repository_button.setObjectName("secondary")
-        self.repository_button.setIcon(lucide_icon("external-link", self.theme_mode, 16))
+        self.repository_button.setObjectName("aboutAction")
+        self.repository_button.setProperty("primaryLink", True)
+        self.repository_button.setMinimumHeight(36)
+        self.repository_button.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.repository_button.setIconSize(QSize(16, 16))
         self.repository_button.clicked.connect(lambda _checked=False: self._open_repository())
         links.addWidget(self.repository_button)
         self.license_button = QPushButton()
-        self.license_button.setObjectName("secondary")
+        self.license_button.setObjectName("aboutAction")
+        self.license_button.setMinimumHeight(36)
+        self.license_button.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.license_button.setIconSize(QSize(16, 16))
         self.license_button.setIcon(lucide_icon("file-text", self.theme_mode, 16))
         self.license_button.clicked.connect(lambda _checked=False: self._show_licenses("LICENSE"))
         links.addWidget(self.license_button)
         self.notices_button = QPushButton()
-        self.notices_button.setObjectName("secondary")
+        self.notices_button.setObjectName("aboutAction")
+        self.notices_button.setMinimumHeight(36)
+        self.notices_button.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.notices_button.setIconSize(QSize(16, 16))
         self.notices_button.setIcon(lucide_icon("file-text", self.theme_mode, 16))
         self.notices_button.clicked.connect(
             lambda _checked=False: self._show_licenses("THIRD_PARTY_NOTICES.md")
@@ -940,6 +958,9 @@ class PreferencesDialog(QDialog):
     def _open_repository(self) -> None:
         QDesktopServices.openUrl(QUrl("https://github.com/oliverzxr/local-convert"))
 
+    def _open_author_profile(self) -> None:
+        QDesktopServices.openUrl(QUrl("https://github.com/oliverzxr"))
+
     def _show_licenses(self, document_name: str | None = None) -> None:
         dialog = ThirdPartyLicensesDialog(self, self.language, document_name)
         dialog.exec()
@@ -995,11 +1016,10 @@ class PreferencesDialog(QDialog):
         self.about_tagline.setText(text["tagline"])
         self.about_privacy.setText(text["about_privacy"])
         self.about_source.setText(text["about_open_source"])
-        self.about_developer.setText(text["about_developer"])
-        self.about_author.setText(
-            f'<a href="https://github.com/oliverzxr">{text["about_author"]}</a>'
-        )
-        self.about_author.setOpenExternalLinks(True)
+        self.about_author_prefix.setText(text["about_author_prefix"])
+        self.about_author_link.setText(text["about_author"])
+        self.about_author_link.setAccessibleName(text["about_author_link"])
+        self.about_author_link.setToolTip(text["about_author_link"])
         self.repository_button.setText(text["about_repository_button"])
         self.repository_button.setAccessibleName(text["about_github"])
         self.license_button.setText(text["about_license"])
@@ -1014,7 +1034,10 @@ class PreferencesDialog(QDialog):
         self.appearance_mode = appearance_mode
         asset = "localconvert-light.png" if theme_mode == "light" else "localconvert.png"
         self.about_logo.setPixmap(QIcon(str(asset_path(asset))).pixmap(46, 46))
-        self.repository_button.setIcon(lucide_icon("external-link", theme_mode, 16))
+        github_mark = "github-mark.svg" if theme_mode == "light" else "github-mark-white.svg"
+        github_icon = QIcon(str(asset_path(github_mark)))
+        self.repository_button.setIcon(github_icon)
+        self.about_author_link.setIcon(github_icon)
         for button in (self.license_button, self.notices_button):
             button.setIcon(lucide_icon("file-text", theme_mode, 16))
         for combo in (self.language_combo, self.appearance_combo, self.destination_mode_combo):

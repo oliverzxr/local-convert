@@ -16,7 +16,7 @@ from .conversion import Settings
 from .core import BASE_FORMATS, Format, Options, convert_one, has_tiff_deflate, output_formats
 from .registry import convert_batch as dispatch
 from .theme import apply_theme
-from .window import MainWindow
+from .window import MainWindow, PreferencesDialog, ThirdPartyLicensesDialog
 
 
 def _exercise_settings_dialog(window: MainWindow, repetitions: int) -> bool:
@@ -48,6 +48,38 @@ def _wait_for_job(window: MainWindow, timeout: float = 30) -> bool:
     return window.job is None
 
 
+def _exercise_offline_license_buttons(window: MainWindow) -> bool:
+    """Open the About actions and verify both bundled documents in the viewer."""
+    preferences = PreferencesDialog(window, "about")
+    preferences.show()
+    QApplication.processEvents()
+    for button, document_name, expected in (
+        (preferences.license_button, "LICENSE", "MIT License"),
+        (preferences.notices_button, "THIRD_PARTY_NOTICES.md", "Third-party software"),
+    ):
+        observed: list[tuple[str, str]] = []
+
+        def close_viewer(target: list[tuple[str, str]] = observed) -> None:
+            viewer = QApplication.activeModalWidget()
+            if isinstance(viewer, ThirdPartyLicensesDialog):
+                path = viewer.documents[viewer.document_selector.currentIndex()][0]
+                target.append((path.name, viewer.viewer.toPlainText()))
+                viewer.accept()
+
+        QTimer.singleShot(0, close_viewer)
+        button.click()
+        QApplication.processEvents()
+        if len(observed) != 1:
+            preferences.close()
+            return False
+        actual_name, contents = observed[0]
+        if actual_name != document_name or expected not in contents:
+            preferences.close()
+            return False
+    preferences.close()
+    return True
+
+
 def _smoke_test(window: MainWindow) -> int:
     """Check the packaged Qt platform plugin and both image engines."""
     import pyvips
@@ -59,6 +91,8 @@ def _smoke_test(window: MainWindow) -> int:
     ):
         return 1
     if not _exercise_settings_dialog(window, 3):
+        return 1
+    if not _exercise_offline_license_buttons(window):
         return 1
     with TemporaryDirectory(prefix="localconvert-smoke-") as temporary:
         directory = Path(temporary)

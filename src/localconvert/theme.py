@@ -21,6 +21,8 @@ THEMES = {
         "muted": "#A4A3AE",
         "accent": "#A99AF8",
         "accent_hover": "#B9AEFC",
+        "link": "#B9AEFC",
+        "link_hover": "#D1C8FF",
         "accent_text": "#17141F",
         "hover": "#2B2A31",
         "selected": "#302A47",
@@ -43,6 +45,8 @@ THEMES = {
         "muted": "#656570",
         "accent": "#6954C5",
         "accent_hover": "#5A45B6",
+        "link": "#5A45B6",
+        "link_hover": "#4E3B9E",
         "accent_text": "#FFFFFF",
         "hover": "#E6E4EF",
         "selected": "#EAE6FA",
@@ -178,10 +182,22 @@ QToolButton#settingsButton:hover {{
 }}
 QToolButton#toolbarDanger:hover {{ color: {colors["danger"]}; background: {colors["danger_bg"]};
     border-color: {colors["danger"]}; }}
-QToolButton#linkButton {{ color: {colors["accent"]}; background: transparent; border: 0;
+QToolButton#linkButton {{ color: {colors["link"]}; background: transparent; border: 0;
     padding: 4px 8px; min-height: 26px; }}
-QToolButton#linkButton:hover {{ color: {colors["text"]}; background: {colors["hover"]};
+QToolButton#linkButton:hover {{ color: {colors["link_hover"]}; background: {colors["hover"]};
     border-radius: {RADII["small"]}px; }}
+QToolButton#aboutAuthorLink {{ color: {colors["link"]}; background: transparent;
+    border: 1px solid transparent; border-radius: {RADII["small"]}px;
+    padding: 2px 4px; min-height: 26px; font-weight: 600; }}
+QToolButton#aboutAuthorLink:hover {{ color: {colors["link_hover"]};
+    background: {colors["hover"]}; }}
+QToolButton#aboutAuthorLink:focus {{ border-color: {colors["accent"]}; }}
+QToolButton#aboutAuthorLink:pressed {{ background: {colors["selected"]}; }}
+QPushButton#aboutAction {{ min-height: 34px; padding: 7px 10px; font-weight: 600; }}
+QPushButton#aboutAction[primaryLink="true"] {{
+    background: {colors["selected"]}; border-color: {colors["accent"]}; }}
+QPushButton#aboutAction[primaryLink="true"]:hover {{
+    background: {colors["hover"]}; border-color: {colors["accent_hover"]}; }}
 QPushButton#qualityPreset {{ min-height: 25px; padding: 4px 7px; font-size: 9pt; }}
 QPushButton#qualityPreset:checked {{ color: {colors["accent_text"]}; background: {colors["accent"]};
     border-color: {colors["accent"]}; }}
@@ -257,7 +273,7 @@ def apply_theme(app: QApplication, mode: str = "dark") -> None:
         QPalette.ColorRole.PlaceholderText: colors["muted"],
         QPalette.ColorRole.ToolTipBase: colors["surface"],
         QPalette.ColorRole.ToolTipText: colors["text"],
-        QPalette.ColorRole.Link: colors["accent"],
+        QPalette.ColorRole.Link: colors["link"],
     }
     for role, value in role_colors.items():
         palette.setColor(role, QColor(value))

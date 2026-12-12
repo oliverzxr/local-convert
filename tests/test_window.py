@@ -122,6 +122,8 @@ def test_semantic_text_colors_meet_wcag_aa_in_both_themes() -> None:
             ("text", "canvas"),
             ("text", "surface"),
             ("muted", "surface"),
+            ("link", "surface"),
+            ("link_hover", "surface"),
             ("accent_text", "accent"),
             ("success", "success_bg"),
             ("warning", "warning_bg"),
@@ -825,17 +827,50 @@ def test_about_tab_uses_real_version_and_localized_close(window: MainWindow) -> 
     assert dialog.about_version.text() == f"v{__version__}"
     logo = dialog.findChild(QLabel, "aboutLogo")
     assert logo is dialog.about_logo and logo.pixmap() is not None
+    assert dialog.about_author_prefix.text() == PT["about_author_prefix"]
+    assert dialog.about_author_link.text() == PT["about_author"] == "@oliverzxr"
+    assert dialog.about_author_link.accessibleName() == PT["about_author_link"]
+    assert not dialog.about_author_link.icon().isNull()
     assert dialog.repository_button.text() == PT["about_repository_button"]
+    assert not dialog.repository_button.icon().isNull()
     assert dialog.license_button.text() == PT["about_license"]
+    assert dialog.notices_button.text() == PT["about_notices"]
     assert dialog.about_name.alignment() & Qt.AlignmentFlag.AlignHCenter
     assert dialog.about_tagline.alignment() & Qt.AlignmentFlag.AlignHCenter
     assert asset_path("localconvert-light.png").is_file()
+    assert asset_path("github-mark.svg").is_file()
+    assert asset_path("github-mark-white.svg").is_file()
     assert dialog.close_button.text() == PT["close"]
     dialog.update_language("en")
     assert dialog.close_button.text() == EN["close"]
+    assert dialog.about_author_prefix.text() == EN["about_author_prefix"]
+    assert dialog.about_author_link.text() == EN["about_author"]
     assert dialog.repository_button.text() == EN["about_repository_button"]
+    for mode in ("dark", "light"):
+        dialog.set_theme(mode, mode)
+        assert not dialog.repository_button.icon().isNull()
+        assert not dialog.about_author_link.icon().isNull()
     assert dialog.license_button.text() == EN["about_license"]
     assert dialog.tabs.tabText(4) == EN["about"]
+    dialog.close()
+
+
+def test_about_action_group_is_single_row_with_consistent_controls(window: MainWindow) -> None:
+    dialog = PreferencesDialog(window, "about")
+    dialog.resize(680, 460)
+    dialog.show()
+    QApplication.processEvents()
+    buttons = (dialog.repository_button, dialog.license_button, dialog.notices_button)
+    assert len({button.height() for button in buttons}) == 1
+    assert len({button.iconSize() for button in buttons}) == 1
+    assert all(button.iconSize().width() == 16 for button in buttons)
+    assert (
+        dialog.about_actions_layout.sizeHint().width()
+        <= dialog.about_actions_layout.geometry().width()
+    )
+    assert all(button.width() >= button.minimumSizeHint().width() for button in buttons)
+    assert dialog.repository_button.property("primaryLink") is True
+    assert all(button.objectName() == "aboutAction" for button in buttons)
     dialog.close()
 
 
@@ -849,10 +884,13 @@ def test_about_links_open_repository_and_local_mit_viewer(
     monkeypatch.setattr(dialog, "_show_licenses", license_documents.append)
 
     dialog.repository_button.click()
+    dialog.about_author_link.click()
     dialog.license_button.click()
 
-    assert len(opened_urls) == 1
-    assert opened_urls[0].toString() == "https://github.com/oliverzxr/local-convert"
+    assert [url.toString() for url in opened_urls] == [
+        "https://github.com/oliverzxr/local-convert",
+        "https://github.com/oliverzxr",
+    ]
     assert license_documents == ["LICENSE"]
     dialog.close()
 
@@ -863,6 +901,19 @@ def test_about_mit_action_selects_local_license_document(window: MainWindow) -> 
         assert viewer.windowTitle() == EN["about_license"]
         assert Path(viewer.document_selector.currentData()).name == "LICENSE"
         assert "MIT License" in viewer.viewer.toPlainText()
+    finally:
+        viewer.close()
+
+
+def test_third_party_viewer_lists_new_icon_license_offline(window: MainWindow) -> None:
+    viewer = ThirdPartyLicensesDialog(window, "en", "THIRD_PARTY_NOTICES.md")
+    try:
+        assert "GitHub Invertocat social-link mark" in viewer.viewer.toPlainText()
+        assert any(path.name == "primer-octicons-MIT.txt" for path, _ in viewer.documents)
+        assert any(
+            path.name == "primer-octicons-MIT.txt" and path.is_file()
+            for path, _ in viewer.documents
+        )
     finally:
         viewer.close()
 

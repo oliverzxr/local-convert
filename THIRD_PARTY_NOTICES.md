@@ -17,6 +17,7 @@ contains software governed by the notices and licenses listed below.
 | CPython | Python Software Foundation license. [CPython releases and sources](https://www.python.org/downloads/source/). |
 | PyInstaller 6.22.3 bootloader | GPL v2 or later with the PyInstaller bootloader exception. [PyInstaller source and license](https://github.com/pyinstaller/pyinstaller/tree/v6.22.3). |
 | Lucide SVG icons | ISC, with MIT notices for selected icons derived from Feather; see [`licenses/lucide-ISC.txt`](licenses/lucide-ISC.txt). [Lucide source](https://github.com/lucide-icons/lucide/tree/1.90.0). |
+| GitHub Invertocat social-link mark | `github-mark.svg` reproduces the 16 px `mark-github` asset from Primer Octicons at commit `3f36397ea8dc694ec2e5f10440a8a1baa19acaa7`; `github-mark-white.svg` is its white contrast variant. The icons are used only as buttons linking to the developer's GitHub profile or repository; they are not part of LocalConvert's identity. [Pinned Primer Octicons source](https://github.com/primer/octicons/blob/3f36397ea8dc694ec2e5f10440a8a1baa19acaa7/icons/mark-github-16.svg), [Octicons MIT license](licenses/primer-octicons-MIT.txt), [GitHub brand guidance](https://brand.github.com/foundations/logo). |
 
 The build keeps Qt and libvips DLLs, plugins and Python extension modules as separate
 files under `_internal`. Users may replace those libraries with compatible
