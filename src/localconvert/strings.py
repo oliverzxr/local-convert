@@ -31,6 +31,7 @@ EN = {
     ),
     "about_license": "MIT License",
     "about_github": "Open the LocalConvert GitHub repository",
+    "about_repository_button": "LocalConvert repository",
     "about_open_source": "Free and open-source software",
     "about_developer": "Created by Oliver",
     "about_author": "Rodrigo Oliveira · @oliverzxr",
@@ -62,6 +63,7 @@ EN = {
     "supported_media": "Audio & video",
     "component_available": "Available",
     "component_missing": "Not available",
+    "component_partial": "Partially available",
     "component_ffmpeg_found": "FFmpeg and FFprobe found locally: {path}",
     "component_ffmpeg_missing": (
         'FFmpeg and FFprobe were not found locally. <a href="https://ffmpeg.org/download.html">'
@@ -220,7 +222,10 @@ EN = {
     "size_summary": "{original} → {output}",
     "size_summary_elapsed": "{original} → {output} · {elapsed}",
     "size_delta": "Difference: {size}",
-    "general": "Metadata may be omitted; animated inputs keep only the first frame.",
+    "general": (
+        "Metadata, including color profiles or georeferencing, may be omitted; "
+        "animated inputs keep only the first frame."
+    ),
     "geo": "Any color profile or georeferencing may also be omitted.",
     "jpeg": "Lossy JPEG; transparency, if present, becomes white. Keep originals.",
     "bmp": "BMP replaces transparency with white.",
@@ -282,6 +287,7 @@ PT = {
     ),
     "about_license": "Licença MIT",
     "about_github": "Abrir o repositório do LocalConvert no GitHub",
+    "about_repository_button": "Repositório LocalConvert",
     "about_open_source": "Software gratuito e de código aberto",
     "about_developer": "Criado por Oliver",
     "about_author": "Rodrigo Oliveira · @oliverzxr",
@@ -315,6 +321,7 @@ PT = {
     "supported_media": "Áudio e vídeo",
     "component_available": "Disponível",
     "component_missing": "Indisponível",
+    "component_partial": "Disponibilidade parcial",
     "component_ffmpeg_found": "FFmpeg e FFprobe encontrados localmente: {path}",
     "component_ffmpeg_missing": (
         'FFmpeg e FFprobe não foram encontrados localmente. <a href="https://ffmpeg.org/download.html">'
@@ -484,7 +491,10 @@ PT = {
     "size_summary": "{original} → {output}",
     "size_summary_elapsed": "{original} → {output} · {elapsed}",
     "size_delta": "Diferença: {size}",
-    "general": "Metadados podem ser omitidos; animações mantêm apenas o primeiro quadro.",
+    "general": (
+        "Metadados, incluindo perfis de cor e georreferenciamento, podem ser omitidos; "
+        "animações mantêm apenas o primeiro quadro."
+    ),
     "geo": "Perfis de cor e georreferenciamento, se presentes, também podem ser omitidos.",
     "jpeg": "JPEG usa compressão com perdas; a transparência, se houver, vira branco. "
     "Preserve os originais.",

@@ -486,14 +486,28 @@ class QualityInput(QLineEdit):
             self.setText(str(self._last_valid))
 
 
+class FormatOptionsStack(QStackedWidget):
+    """Size the format settings region from its active page, not hidden pages."""
+
+    def sizeHint(self) -> QSize:
+        widget = self.currentWidget()
+        return widget.sizeHint() if widget is not None else super().sizeHint()
+
+    def minimumSizeHint(self) -> QSize:
+        widget = self.currentWidget()
+        return widget.minimumSizeHint() if widget is not None else super().minimumSizeHint()
+
+
 class ThirdPartyLicensesDialog(QDialog):
     """Offline, selectable viewer for bundled license and attribution documents."""
 
-    def __init__(self, parent: QWidget, language: str) -> None:
+    def __init__(self, parent: QWidget, language: str, document_name: str | None = None) -> None:
         super().__init__(parent)
         self.language = language
         text = TRANSLATIONS[language]
-        self.setWindowTitle(text["about_notices"])
+        self.setWindowTitle(
+            text["about_license"] if document_name == "LICENSE" else text["about_notices"]
+        )
         self.setMinimumSize(640, 480)
         layout = QVBoxLayout(self)
         self.document_selector = AnchoredComboBox()
@@ -521,7 +535,12 @@ class ThirdPartyLicensesDialog(QDialog):
         for path, title in documents:
             self.document_selector.addItem(title, path)
         self.document_selector.currentIndexChanged.connect(self._load_document)
-        self._load_document(0)
+        selected = next(
+            (index for index, (_path, title) in enumerate(documents) if title == document_name),
+            0,
+        )
+        self.document_selector.setCurrentIndex(selected)
+        self._load_document(selected)
         close = QPushButton(text["close"])
         close.setObjectName("primary")
         close.clicked.connect(self.accept)
@@ -714,6 +733,8 @@ class PreferencesDialog(QDialog):
         self.ffmpeg_status = QLabel()
         self.heif_status = QLabel()
         self.jxl_status = QLabel()
+        self.component_indicators: dict[str, QLabel] = {}
+        self.component_states: dict[str, str] = {}
         for label in (self.ffmpeg_status, self.heif_status, self.jxl_status):
             label.setWordWrap(True)
             label.setTextFormat(Qt.TextFormat.RichText)
@@ -721,9 +742,12 @@ class PreferencesDialog(QDialog):
         self.ffmpeg_label = QLabel()
         self.heif_label = QLabel("HEIC / HEIF")
         self.jxl_label = QLabel("JPEG XL")
-        form.addRow(self.ffmpeg_label, self.ffmpeg_status)
-        form.addRow(self.heif_label, self.heif_status)
-        form.addRow(self.jxl_label, self.jxl_status)
+        self.ffmpeg_row = self._component_status_row("ffmpeg", self.ffmpeg_status)
+        self.heif_row = self._component_status_row("heif", self.heif_status)
+        self.jxl_row = self._component_status_row("jxl", self.jxl_status)
+        form.addRow(self.ffmpeg_label, self.ffmpeg_row)
+        form.addRow(self.heif_label, self.heif_row)
+        form.addRow(self.jxl_label, self.jxl_row)
         layout.addWidget(self.dependencies_group)
 
         self.formats_group = QGroupBox()
@@ -748,58 +772,82 @@ class PreferencesDialog(QDialog):
         page_layout.addWidget(scroll)
         self.tabs.addTab(page, "")
 
+    def _component_status_row(self, name: str, status: QLabel) -> QWidget:
+        row = QWidget()
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(7)
+        indicator = QLabel()
+        indicator.setObjectName("componentStatusIcon")
+        indicator.setFixedSize(16, 16)
+        indicator.setAccessibleName(name)
+        self.component_indicators[name] = indicator
+        layout.addWidget(indicator, alignment=Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(status, 1)
+        return row
+
     def _build_about(self) -> None:
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(18, 22, 18, 16)
-        layout.setSpacing(13)
-        identity = QHBoxLayout()
+        layout.setContentsMargins(28, 20, 28, 18)
+        layout.setSpacing(9)
         self.about_logo = QLabel()
         self.about_logo.setObjectName("aboutLogo")
         self.about_logo.setAccessibleName("LocalConvert Transform")
-        identity.addWidget(self.about_logo)
-        name_stack = QVBoxLayout()
-        name_stack.setSpacing(2)
+        self.about_logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.about_logo)
         self.about_name = QLabel("LocalConvert")
         self.about_name.setObjectName("title")
+        self.about_name.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.about_version = muted()
         self.about_version.setText(f"v{__version__}")
-        name_stack.addWidget(self.about_name)
-        name_stack.addWidget(self.about_version)
-        identity.addLayout(name_stack)
-        identity.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        layout.addLayout(identity)
+        self.about_version.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.about_name)
+        layout.addWidget(self.about_version)
         self.about_description = QLabel()
         self.about_description.setWordWrap(True)
-        layout.addWidget(self.about_description)
+        self.about_description.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.about_tagline = muted()
+        self.about_tagline.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.about_tagline)
+        layout.addWidget(self.about_description)
         self.about_privacy = QLabel()
         self.about_privacy.setObjectName("details")
         self.about_privacy.setWordWrap(True)
+        self.about_privacy.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.about_privacy)
         self.about_source = QLabel()
         self.about_developer = QLabel()
         self.about_author = QLabel()
-        self.about_license = QLabel()
+        self.about_author.setTextFormat(Qt.TextFormat.RichText)
+        self.about_author.setOpenExternalLinks(True)
         for label in (
             self.about_source,
             self.about_developer,
             self.about_author,
-            self.about_license,
         ):
             label.setAlignment(Qt.AlignmentFlag.AlignHCenter)
             layout.addWidget(label)
         links = QHBoxLayout()
-        self.github = QLabel('<a href="https://github.com/oliverzxr/local-convert">GitHub</a>')
-        self.github.setOpenExternalLinks(True)
-        self.github.setAccessibleName(TRANSLATIONS[self.language]["about_github"])
-        links.addWidget(self.github)
-        links.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        links.addStretch()
+        self.repository_button = QPushButton()
+        self.repository_button.setObjectName("secondary")
+        self.repository_button.setIcon(lucide_icon("external-link", self.theme_mode, 16))
+        self.repository_button.clicked.connect(lambda _checked=False: self._open_repository())
+        links.addWidget(self.repository_button)
+        self.license_button = QPushButton()
+        self.license_button.setObjectName("secondary")
+        self.license_button.setIcon(lucide_icon("file-text", self.theme_mode, 16))
+        self.license_button.clicked.connect(lambda _checked=False: self._show_licenses("LICENSE"))
+        links.addWidget(self.license_button)
         self.notices_button = QPushButton()
         self.notices_button.setObjectName("secondary")
-        self.notices_button.clicked.connect(self._show_licenses)
+        self.notices_button.setIcon(lucide_icon("file-text", self.theme_mode, 16))
+        self.notices_button.clicked.connect(
+            lambda _checked=False: self._show_licenses("THIRD_PARTY_NOTICES.md")
+        )
         links.addWidget(self.notices_button)
+        links.addStretch()
         layout.addLayout(links)
         layout.addStretch()
         self.tabs.addTab(page, "")
@@ -808,6 +856,7 @@ class PreferencesDialog(QDialog):
     def _refresh_component_status(self) -> None:
         text = TRANSLATIONS[self.language]
         tools = find_tools()
+        ffmpeg_available = tools is not None
         self.ffmpeg_status.setText(
             text["component_ffmpeg_found"].format(path=escape(os.fspath(tools.ffmpeg.parent)))
             if tools
@@ -842,6 +891,9 @@ class PreferencesDialog(QDialog):
             )
         self.heif_status.setText(heif_status)
         self.jxl_status.setText(jxl_status)
+        self._set_component_state("ffmpeg", "available" if ffmpeg_available else "missing")
+        self._set_component_state("heif", self._component_state(heif_input, heif_output))
+        self._set_component_state("jxl", self._component_state(jxl_input, jxl_output))
         image_inputs = sorted({name for name in INPUT_FORMATS})
         self.image_input_formats.setText(
             text["component_image_inputs"].format(
@@ -865,8 +917,31 @@ class PreferencesDialog(QDialog):
         )
         self.component_note.setText(text["component_note"])
 
-    def _show_licenses(self) -> None:
-        dialog = ThirdPartyLicensesDialog(self, self.language)
+    @staticmethod
+    def _component_state(input_available: bool, output_available: bool) -> str:
+        if input_available and output_available:
+            return "available"
+        if input_available or output_available:
+            return "partial"
+        return "missing"
+
+    def _set_component_state(self, name: str, state: str) -> None:
+        self.component_states[name] = state
+        indicator = self.component_indicators[name]
+        tone, icon = {
+            "available": ("success", "circle-check"),
+            "partial": ("warning", "triangle-exclamation-point"),
+            "missing": ("muted", "circle-x"),
+        }[state]
+        indicator.setPixmap(lucide_icon(icon, self.theme_mode, 15, tone).pixmap(15, 15))
+        indicator.setAccessibleName(TRANSLATIONS[self.language][f"component_{state}"])
+        indicator.setToolTip(TRANSLATIONS[self.language][f"component_{state}"])
+
+    def _open_repository(self) -> None:
+        QDesktopServices.openUrl(QUrl("https://github.com/oliverzxr/local-convert"))
+
+    def _show_licenses(self, document_name: str | None = None) -> None:
+        dialog = ThirdPartyLicensesDialog(self, self.language, document_name)
         dialog.exec()
 
     def _language_changed(self, _index: int) -> None:
@@ -925,8 +1000,9 @@ class PreferencesDialog(QDialog):
             f'<a href="https://github.com/oliverzxr">{text["about_author"]}</a>'
         )
         self.about_author.setOpenExternalLinks(True)
-        self.about_license.setText(text["about_license"])
-        self.github.setAccessibleName(text["about_github"])
+        self.repository_button.setText(text["about_repository_button"])
+        self.repository_button.setAccessibleName(text["about_github"])
+        self.license_button.setText(text["about_license"])
         self.notices_button.setText(text["about_notices"])
         self.restore_defaults_button.setText(text["restore_defaults"])
         for combo in (self.language_combo, self.appearance_combo, self.destination_mode_combo):
@@ -938,8 +1014,13 @@ class PreferencesDialog(QDialog):
         self.appearance_mode = appearance_mode
         asset = "localconvert-light.png" if theme_mode == "light" else "localconvert.png"
         self.about_logo.setPixmap(QIcon(str(asset_path(asset))).pixmap(46, 46))
+        self.repository_button.setIcon(lucide_icon("external-link", theme_mode, 16))
+        for button in (self.license_button, self.notices_button):
+            button.setIcon(lucide_icon("file-text", theme_mode, 16))
         for combo in (self.language_combo, self.appearance_combo, self.destination_mode_combo):
             combo.set_icon_mode(theme_mode)
+        for name, state in self.component_states.items():
+            self._set_component_state(name, state)
         old = self.appearance_combo.blockSignals(True)
         self.appearance_combo.setCurrentIndex(self.appearance_combo.findData(appearance_mode))
         self.appearance_combo.blockSignals(old)
@@ -1250,15 +1331,16 @@ class MainWindow(QMainWindow):
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setDefaultSectionSize(36)
         header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-        header.resizeSection(0, 340)
-        for column, width in enumerate((78, 96, 104, 122), start=1):
+        header.setTextElideMode(Qt.TextElideMode.ElideRight)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for column, width in enumerate((84, 82, 76, 108), start=1):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
             header.resizeSection(column, width)
-        header.setStretchLastSection(True)
+        header.setStretchLastSection(False)
         self.drop = QFrame()
         self.drop.setObjectName("emptyDrop")
         self.drop.setAcceptDrops(False)
@@ -1347,7 +1429,8 @@ class MainWindow(QMainWindow):
         self.format_label.setBuddy(self.formats)
         form.addRow(self.format_label, self.formats)
         self.option_label = QLabel()
-        self.option_stack = QStackedWidget()
+        self.option_stack = FormatOptionsStack()
+        self.option_stack.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         self.quality = QualityInput(self.quality_value)
         self.quality_percent = QLabel("%")
         self.quality_percent.setProperty("muted", True)
@@ -1950,6 +2033,7 @@ class MainWindow(QMainWindow):
         self.option_label.setText(self.t(key))
         self.option_label.setBuddy(widget)
         self.option_stack.setCurrentWidget(widget)
+        self.option_stack.updateGeometry()
         self.quality_hint.setText(
             self.t("jpeg_quality_tip" if target == Format.JPEG else "quality_tip")
         )
@@ -1980,7 +2064,7 @@ class MainWindow(QMainWindow):
                 Format.JXL,
             }:
                 alerts.append("image_tradeoffs")
-            alerts.extend(("general", "geo"))
+            alerts.append("general")
             if self.resize_check.isChecked():
                 alerts.append("resize_notice")
         elif chosen and target == "PDF" and image_source:

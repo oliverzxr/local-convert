@@ -825,13 +825,123 @@ def test_about_tab_uses_real_version_and_localized_close(window: MainWindow) -> 
     assert dialog.about_version.text() == f"v{__version__}"
     logo = dialog.findChild(QLabel, "aboutLogo")
     assert logo is dialog.about_logo and logo.pixmap() is not None
-    assert window.t("about_license") in [widget.text() for widget in dialog.findChildren(QLabel)]
+    assert dialog.repository_button.text() == PT["about_repository_button"]
+    assert dialog.license_button.text() == PT["about_license"]
+    assert dialog.about_name.alignment() & Qt.AlignmentFlag.AlignHCenter
+    assert dialog.about_tagline.alignment() & Qt.AlignmentFlag.AlignHCenter
     assert asset_path("localconvert-light.png").is_file()
     assert dialog.close_button.text() == PT["close"]
     dialog.update_language("en")
     assert dialog.close_button.text() == EN["close"]
+    assert dialog.repository_button.text() == EN["about_repository_button"]
+    assert dialog.license_button.text() == EN["about_license"]
     assert dialog.tabs.tabText(4) == EN["about"]
     dialog.close()
+
+
+def test_about_links_open_repository_and_local_mit_viewer(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dialog = PreferencesDialog(window, "about")
+    opened_urls: list[QUrl] = []
+    license_documents: list[str | None] = []
+    monkeypatch.setattr(window_module.QDesktopServices, "openUrl", opened_urls.append)
+    monkeypatch.setattr(dialog, "_show_licenses", license_documents.append)
+
+    dialog.repository_button.click()
+    dialog.license_button.click()
+
+    assert len(opened_urls) == 1
+    assert opened_urls[0].toString() == "https://github.com/oliverzxr/local-convert"
+    assert license_documents == ["LICENSE"]
+    dialog.close()
+
+
+def test_about_mit_action_selects_local_license_document(window: MainWindow) -> None:
+    viewer = ThirdPartyLicensesDialog(window, "en", "LICENSE")
+    try:
+        assert viewer.windowTitle() == EN["about_license"]
+        assert Path(viewer.document_selector.currentData()).name == "LICENSE"
+        assert "MIT License" in viewer.viewer.toPlainText()
+    finally:
+        viewer.close()
+
+
+def test_component_availability_has_distinct_theme_aware_status_icons(
+    window: MainWindow,
+) -> None:
+    dialog = PreferencesDialog(window)
+    assert set(dialog.component_states) == {"ffmpeg", "heif", "jxl"}
+    for name, state in dialog.component_states.items():
+        indicator = dialog.component_indicators[name]
+        assert indicator.pixmap() is not None
+        assert indicator.accessibleName() == dialog.t(f"component_{state}")
+    dialog.set_theme("light", "light")
+    assert all(label.pixmap() is not None for label in dialog.component_indicators.values())
+    dialog.close()
+
+
+def test_queue_columns_fit_without_horizontal_scrolling_and_elide_long_names(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    source = tmp_path / ("long-name-" * 10 + ".png")
+    window._add_discovered([source], [], {source: Probe(kind="PNG", size=9)})
+    window.resize(980, 640)
+    QApplication.processEvents()
+
+    assert window.table.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+    assert window.table.horizontalScrollBar().maximum() == 0
+    assert window.table.item(0, 0).toolTip() == plain_tooltip(str(source))
+    status_rect = window.table.visualItemRect(window.table.item(0, 4))
+    assert status_rect.isValid()
+    assert status_rect.right() < window.table.viewport().width()
+    assert window.table.horizontalHeader().sectionSize(0) > 0
+
+
+def test_main_workspace_controls_fit_at_current_qt_scale(window: MainWindow) -> None:
+    window.resize(1366, 768)
+    QApplication.processEvents()
+    settings_scroll = window.findChild(QScrollArea, "settingsScroll")
+    assert settings_scroll is not None
+    assert settings_scroll.viewport().width() >= 300
+    assert window.table.horizontalScrollBar().maximum() == 0
+    assert window.table.horizontalHeader().sectionSize(4) == 108
+
+
+def test_image_conversion_warning_combines_metadata_and_geodata_once(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    source = tmp_path / "warning-review.jpg"
+    Image.new("RGB", (8, 8), (80, 110, 140)).save(source, format="JPEG")
+    window.add_paths([source])
+    wait_until(lambda: window.job is None)
+    window.formats.setCurrentIndex(window.formats.findData("PNG"))
+    details = window.notice.text()
+    assert details.count("Metadados") == 1
+    assert "perfis de cor e georreferenciamento" in details
+    assert details.count("georreferenciamento") == 1
+
+
+def test_format_options_height_tracks_selected_encoder_control(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    source = tmp_path / "option-stack.jpg"
+    Image.new("RGB", (16, 12), (80, 110, 140)).save(source, format="JPEG")
+    window.add_paths([source])
+    wait_until(lambda: window.job is None)
+    window.resize(1366, 768)
+
+    window.formats.setCurrentIndex(window.formats.findData("PNG"))
+    QApplication.processEvents()
+    png_height = window.option_stack.height()
+    assert png_height > window.png_compression.height() + 30
+
+    tiff_index = window.formats.findData("TIFF")
+    assert tiff_index >= 0
+    window.formats.setCurrentIndex(tiff_index)
+    QApplication.processEvents()
+    assert window.option_stack.height() < png_height - 24
+    assert window.option_stack.height() <= 50
 
 
 def test_contextual_advanced_options_remain_reachable_in_short_window(

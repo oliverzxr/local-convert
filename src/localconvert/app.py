@@ -1,12 +1,13 @@
 """Application entry point."""
 
 import sys
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 
 from PIL import Image
-from PySide6.QtCore import QEvent
+from PySide6.QtCore import QEvent, QSettings, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
@@ -18,6 +19,35 @@ from .theme import apply_theme
 from .window import MainWindow
 
 
+def _exercise_settings_dialog(window: MainWindow, repetitions: int) -> bool:
+    """Open and close the actual Settings modal from its connected button."""
+    for _ in range(repetitions):
+        was_visible: list[bool] = []
+
+        def close_dialog(observed: list[bool] = was_visible) -> None:
+            dialog = window.preferences_dialog
+            observed.append(dialog is not None and dialog.isVisible())
+            if dialog is not None:
+                dialog.accept()
+
+        QTimer.singleShot(0, close_dialog)
+        window.settings_button.click()
+        QApplication.processEvents()
+        dialog = window.preferences_dialog
+        if not was_visible or not was_visible[-1] or dialog is None or dialog.isVisible():
+            return False
+    return True
+
+
+def _wait_for_job(window: MainWindow, timeout: float = 30) -> bool:
+    deadline = time.monotonic() + timeout
+    while window.job is not None and time.monotonic() < deadline:
+        QApplication.processEvents()
+        time.sleep(0.01)
+    QApplication.processEvents()
+    return window.job is None
+
+
 def _smoke_test(window: MainWindow) -> int:
     """Check the packaged Qt platform plugin and both image engines."""
     import pyvips
@@ -27,6 +57,8 @@ def _smoke_test(window: MainWindow) -> int:
         or not set(BASE_FORMATS).issubset(output_formats())
         or not has_tiff_deflate()
     ):
+        return 1
+    if not _exercise_settings_dialog(window, 3):
         return 1
     with TemporaryDirectory(prefix="localconvert-smoke-") as temporary:
         directory = Path(temporary)
@@ -67,6 +99,27 @@ def _smoke_test(window: MainWindow) -> int:
         workbook = check(table, "XLSX")
         if not workbook or not check(workbook, "TSV"):
             return 1
+        ui_input = directory / "ui-input"
+        ui_output = directory / "ui-output"
+        ui_input.mkdir()
+        ui_output.mkdir()
+        ui_source = ui_input / "synthetic-ui.png"
+        with Image.new("RGBA", (24, 18), (70, 100, 140, 170)) as image:
+            image.save(ui_source)
+        window.add_paths([ui_source])
+        if not _wait_for_job(window) or not window.convert.isEnabled():
+            return 1
+        window.set_destination(ui_output)
+        if not _exercise_settings_dialog(window, 2):
+            return 1
+        window._start_batch()
+        if not _wait_for_job(window):
+            return 1
+        result = window.results.get(ui_source)
+        if result is None or result.issue is not None or result.output is None:
+            return 1
+        if not _exercise_settings_dialog(window, 2):
+            return 1
     return 0
 
 
@@ -76,14 +129,23 @@ def main() -> int:
     app.setOrganizationName("LocalConvert")
     app.setWindowIcon(QIcon(str(asset_path("localconvert.png"))))
     apply_theme(app)
+    if sys.argv[1:] == ["--smoke-test"]:
+        with TemporaryDirectory(prefix="localconvert-smoke-settings-") as settings_root:
+            QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+            QSettings.setPath(
+                QSettings.Format.IniFormat,
+                QSettings.Scope.UserScope,
+                settings_root,
+            )
+            window = MainWindow()
+            window.show()
+            app.processEvents()
+            result = _smoke_test(window)
+            window.close()
+            window.deleteLater()
+            app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            app.processEvents()
+            return result
     window = MainWindow()
     window.show()
-    if sys.argv[1:] == ["--smoke-test"]:
-        app.processEvents()
-        result = _smoke_test(window)
-        window.close()
-        window.deleteLater()
-        app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        app.processEvents()
-        return result
     return app.exec()
