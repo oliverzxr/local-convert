@@ -1,9 +1,9 @@
 # Roadmap
 
-## v2.0 — redesign completo da interface
+## v2.0 — interface desktop redesenhada e publicada
 
-O redesign está em desenvolvimento na branch local `develop/v2.0-redesign`.
-Esta branch não é uma release estável e não foi publicada.
+Concluída e publicada como LocalConvert v2.0.0 em 12 de dezembro de 2026.
+O trabalho preservou Python/PySide6 e o motor de conversão existente.
 
 ### Direção aprovada
 
@@ -31,13 +31,13 @@ Esta branch não é uma release estável e não foi publicada.
 - [x] Corrigir abertura de Configurações após alternância de idioma e tema,
   reinício, importação e conversão; validar destinos, controles PNG/TIFF e
   licenças incluídas no pacote.
-- [ ] Fazer homologação visual e funcional final pelo mantenedor.
-- [ ] Executar o CI Windows/Linux após eventual autorização para publicação.
-- [ ] Decidir a data e os critérios de estabilidade antes de criar uma release.
+- [x] Homologar a interface e os fluxos nos temas claro/escuro e idiomas
+  português/inglês.
+- [x] Passar as matrizes de CI Windows/Linux e Python 3.12/3.14 e o build
+  portátil Windows x64.
+- [x] Publicar a release v2.0.0 com pacote portátil e checksum SHA-256.
 
-As pendências de homologação e CI são gates de manutenção; não alteram o escopo
-visual aprovado. A v1.1.0 segue como última versão publicada até que uma release
-seja autorizada.
+As releases anteriores, incluindo v1.1.0, permanecem disponíveis.
 
 ## Ideias futuras (fora do escopo da primeira v2.0)
 

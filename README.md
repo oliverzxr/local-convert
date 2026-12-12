@@ -11,19 +11,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip"><strong>Baixar versão portátil para Windows x64</strong></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip"><strong>Baixar LocalConvert 2.0.0 portátil para Windows x64</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v1.1.0"><img alt="Última versão estável 1.1.0" src="https://img.shields.io/badge/%C3%BAltima%20est%C3%A1vel-1.1.0-6556C8"></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v2.0.0"><img alt="Última versão estável 2.0.0" src="https://img.shields.io/badge/%C3%BAltima%20est%C3%A1vel-2.0.0-6556C8"></a>
   <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-58a68d"></a>
   <img alt="Windows x64 e Linux" src="https://img.shields.io/badge/plataforma-Windows%20x64%20%7C%20Linux-45566c">
   <a href="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
 
-> **Candidata local v2.0.0-rc.1:** pronta para homologação, ainda não estável nem publicada. A v1.1.0 continua sendo a última versão pública.
+> **v2.0.0 estável:** disponível como pacote portátil para Windows x64. A interface foi refinada sem substituir o motor de conversão.
 
-![Área de trabalho do LocalConvert v2.0 em português, com arquivos sintéticos](docs/screenshots/v2.0-rc1-queue-dark-pt.png)
+![Área de trabalho do LocalConvert 2.0.0 em português, com arquivos sintéticos](docs/screenshots/v2.0.0-queue-dark-pt.png)
 
 O LocalConvert é um aplicativo desktop de código aberto para converter imagens,
 PDFs, documentos, planilhas, apresentações, áudio e vídeo em lote. Ele surgiu
@@ -46,9 +46,9 @@ benchmarks usam arquivos sintéticos.
 
 ## Evolução visual da v2.0
 
-| v1.1.0 | v2.0.0-rc.1 local |
+| v1.1.0 | v2.0.0 |
 | --- | --- |
-| ![Interface 1.1.0 antes do redesign](docs/screenshots/v1.1.0-before.png) | ![Interface candidata 2.0](docs/screenshots/v2.0-rc1-queue-dark-pt.png) |
+| ![Interface 1.1.0 antes do redesign](docs/screenshots/v1.1.0-before.png) | ![Interface 2.0.0](docs/screenshots/v2.0.0-queue-dark-pt.png) |
 
 A fila ganhou mais espaço, as opções de saída passaram a ser contextuais e a
 marca Transform aparece na janela. A busca fica no popup e preserva a seleção
@@ -57,15 +57,26 @@ organizados em uma janela de preferências. A pasta padrão é Documentos/LocalC
 e é criada somente ao iniciar uma conversão. A interface continua em Qt Widgets
 e usa o mesmo motor de conversão. [Decisões e protótipos](docs/design-decisions-v2.md) ·
 [tokens e componentes](docs/design-system-v2.md) ·
-[revisão visual](docs/visual-review-v2.md) ·
+[revisão visual](docs/visual-review-v2.0.0.md) ·
 [homologação da rodada 3](docs/visual-review-v2-round3.md) ·
 [refinamento da rodada 4](docs/visual-review-v2-round4.md).
+
+### Capturas da v2.0.0
+
+| Português · escuro | Português · claro |
+| --- | --- |
+| ![Fila em português, tema escuro](docs/screenshots/v2.0.0-queue-dark-pt.png) | ![Fila em português, tema claro](docs/screenshots/v2.0.0-queue-light-pt.png) |
+
+| English · dark | English · light |
+| --- | --- |
+| ![Queue in English, dark theme](docs/screenshots/v2.0.0-queue-dark-en.png) | ![Queue in English, light theme](docs/screenshots/v2.0.0-queue-light-en.png) |
 
 ## Desempenho medido
 
 O benchmark público converte TIFFs RGB sintéticos sem compressão para JPEG a
-85. O pico de memória ficou em 77,9 MiB para 100 MP e 189,6 MiB para 1 GP.
-Os resultados completos e as condições de medição estão documentados em
+85. No Windows x64, o pico de memória ficou em 77,9 MiB para 100 MP e
+189,6 MiB para 1 GP. Os resultados e as condições de medição estão
+documentados em
 [`docs/desenvolvimento.md`](docs/desenvolvimento.md).
 
 ![Gráfico dos tempos e picos de memória dos benchmarks publicados](docs/benchmarks/localconvert.svg)
@@ -82,7 +93,7 @@ uv run --no-sync --offline python -m localconvert
 
 O pacote portátil para Windows inclui o executável e as DLLs. Extraia a pasta
 inteira; não requer Python nem privilégios administrativos. O binário não tem
-assinatura digital. [Baixar ZIP portátil Windows x64 v1.1.0](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256). O pacote de homologação v2.0.0-rc.1 é local e ainda não foi publicado.
+assinatura digital. [Baixar ZIP portátil Windows x64 v2.0.0](https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip.sha256).
 
 - [Formatos e combinações](docs/compatibilidade.md)
 - [Limitações e segurança](docs/limites.md)
@@ -91,7 +102,7 @@ assinatura digital. [Baixar ZIP portátil Windows x64 v1.1.0](https://github.com
 - [Histórico de versões](CHANGELOG.md)
 - [Roadmap](ROADMAP.md)
 - [Prototipação e revisão visual da v2.0](docs/visual-review-v2.md)
-- [Homologação da candidata v2.0.0-rc.1](docs/visual-review-v2-rc1.md)
+- [Homologação final da v2.0.0](docs/visual-review-v2.0.0.md)
 - [Projeto em inglês](README.en.md)
 
 ## Licença

@@ -1,8 +1,8 @@
-# Design system da v2.0 (prévia)
+# Design system do LocalConvert v2.0
 
-Tokens e decisões visuais para a interface em desenvolvimento. Os tokens estão
-implementados em `src/localconvert/theme.py` e foram revisados após a inspeção
-visual. Esta prévia não é uma versão publicada ou estável.
+Tokens e decisões visuais da interface publicada na v2.0. Estão implementados
+em `src/localconvert/theme.py` e foram verificados nos temas e escalas usados
+na homologação.
 
 ## Cor
 
@@ -16,6 +16,8 @@ visual. Esta prévia não é uma versão publicada ou estável.
 | `text` | `#F4F4F5` | `#19191E` | Texto principal |
 | `muted` | `#A4A3AE` | `#62616B` | Texto auxiliar e rótulos |
 | `accent` | `#A99AF8` | `#6556C8` | Ação primária, foco e marca |
+| `link` | `#B9AEFC` | `#5A45B6` | Links com contraste adequado |
+| `link_hover` | `#D1C8FF` | `#4E3B9E` | Hover dos links |
 | `success` | `#8AC7A2` | `#247547` | Resultado concluído |
 | `warning` | `#E5BD79` | `#8C610D` | Avisos de conversão |
 | `danger` | `#E4868F` | `#B42332` | Falha e cancelamento |

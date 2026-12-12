@@ -1,5 +1,29 @@
 # Histórico de versões / Changelog
 
+## [2.0.0] — 2026-12-12
+
+### Português
+
+- Entrega a interface v2.0 com identidade Transform, preferências refinadas,
+  temas claro/escuro, idiomas PT/EN e visualizador local de licenças.
+- Aperfeiçoa a aba Sobre, a fila, os seletores de formato, os estados de
+  conversão, os avisos contextuais e os controles específicos de encoder.
+- Preserva o motor, as rotas, os limites de segurança, os originais e o
+  funcionamento offline, sem telemetria ou dependências adicionais.
+- Inclui pacote portátil Windows x64 e checksum SHA-256. Consulte as notas da
+  [release v2.0.0](https://github.com/oliverzxr/local-convert/releases/tag/v2.0.0).
+
+### English
+
+- Ships the v2.0 interface with the Transform identity, refined preferences,
+  light/dark themes, Portuguese/English, and an offline license viewer.
+- Refines the About tab, queue, format selectors, conversion states, contextual
+  warnings, and encoder-specific controls.
+- Preserves the conversion engine, routes, safety limits, originals, and
+  offline operation, with no telemetry or added dependencies.
+- Includes a portable Windows x64 package and SHA-256 checksum. See the
+  [v2.0.0 release notes](https://github.com/oliverzxr/local-convert/releases/tag/v2.0.0).
+
 ## [2.0.0-rc.1] — candidata local para homologação / local review candidate
 
 ### Português

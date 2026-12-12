@@ -37,7 +37,7 @@ covers Windows and Linux and validates the extracted Windows ZIP.
 ~~~powershell
 uv sync --locked --group build --no-dev --python 3.14
 uv run --no-sync python scripts/build_windows.py
-.\build\windows-dist-2.0.0-rc.1\LocalConvert\LocalConvert.exe
+.\build\windows-dist-2.0.0\LocalConvert\LocalConvert.exe
 ~~~
 
 The build uses versioned output and PyInstaller scratch directories:

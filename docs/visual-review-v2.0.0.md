@@ -1,0 +1,75 @@
+# Homologação final — LocalConvert v2.0.0
+
+Esta revisão registra as capturas e as verificações do candidato de release
+feito em Windows 11 x64 com Python 3.14.6. Os exemplos usam somente arquivos
+sintéticos. As imagens foram capturadas da aplicação real com
+`scripts/capture_screenshots_round4.py`; não são mockups.
+
+## Capturas oficiais
+
+| Português · escuro | Português · claro |
+| --- | --- |
+| ![Fila em português, tema escuro](screenshots/v2.0.0-queue-dark-pt.png) | ![Fila em português, tema claro](screenshots/v2.0.0-queue-light-pt.png) |
+
+| English · dark | English · light |
+| --- | --- |
+| ![Queue in English, dark theme](screenshots/v2.0.0-queue-dark-en.png) | ![Queue in English, light theme](screenshots/v2.0.0-queue-light-en.png) |
+
+A aba Sobre também foi capturada em todas as combinações de idioma e tema:
+[português escuro](screenshots/v2.0.0-preferences-about-dark-pt.png) ·
+[português claro](screenshots/v2.0.0-preferences-about-light-pt.png) ·
+[English dark](screenshots/v2.0.0-preferences-about-dark-en.png) ·
+[English light](screenshots/v2.0.0-preferences-about-light-en.png).
+As demais capturas de estados estão em `docs/screenshots/v2.0.0-*.png`.
+
+## Verificações locais
+
+- `pytest -q -ra`: **118 aprovados, 17 ignorados**, código de saída 0.
+  Dezesseis testes de áudio/vídeo foram ignorados porque FFmpeg/FFprobe não
+  estão instalados neste ambiente Windows; um teste de symlink exige
+  privilégio que não está disponível. A matriz de CI Linux instala FFmpeg e
+  executa essa cobertura opcional.
+- `ruff check .`: aprovado. `ruff format --check .`: 50 arquivos já formatados.
+- `git diff --check`: aprovado.
+- O executável portátil executou `--smoke-test` com código 0 no bundle de build
+  e no ZIP extraído, a partir de diretórios de trabalho diferentes. O smoke
+  exercita formatos, conversões sintéticas, abertura repetida das
+  configurações e os visualizadores locais de licença.
+- O smoke do bundle também passou com `QT_SCALE_FACTOR` 1.0, 1.25 e 1.5.
+  Esses fatores simulam o escalonamento do Qt; o DPI físico do Windows não foi
+  alterado neste ambiente.
+- O pacote contém 539 entradas, incluindo `pypdfium2_raw/version.json`, assets
+  da marca, ícones Lucide, `LICENSE`, `THIRD_PARTY_NOTICES.md` e os avisos
+  individuais de terceiros.
+
+## Tamanho e desempenho
+
+O ZIP portátil Windows x64 tem 73.056.378 bytes; o executável tem 10.254.237
+bytes. A ZIP da v1.1.0 preservada tem 72.993.505 bytes, uma diferença de
+62.873 bytes (0,086%). O executável v1.1.0 tinha 10.199.107 bytes, diferença
+de 55.130 bytes (0,54%).
+
+No benchmark de um TIFF RGB sintético sem compressão de 100 megapixels para
+JPEG qualidade 85, três execuções produziram mediana de 0,337361 s e pico
+máximo de RSS de 81.719.296 bytes (77,93 MiB). Uma medição de referência da
+v1.1.0 nas mesmas condições registrou 0,370 s e 77,9 MiB. O primeiro dos três
+ensaios v2.0.0 levou 1,186644 s, seguido por 0,337361 s e 0,290111 s; o tempo
+é sensível a aquecimento de cache e carga local. Essa amostra curta não é uma
+garantia de desempenho.
+
+Para abertura, três inicializações por versão foram medidas do início do
+processo até a janela principal, com amostra de working set após dois
+segundos. As medianas foram 1.380,6 ms e 125,2 MiB na v1.1.0, e 1.411,4 ms e
+126,7 MiB na v2.0.0. A pequena diferença observada é compatível com o ruído
+de uma amostra local; não indica regressão relevante. O motor e os algoritmos
+de conversão não foram alterados nesta rodada.
+
+## Build e publicação
+
+O artefato foi construído em `build/windows-dist-2.0.0` para evitar colisões
+com builds anteriores. O ZIP tem o nome
+`LocalConvert-2.0.0-Windows-x64.zip`; seu checksum SHA-256 é
+`facf1d1594267ed5545c3bc3347374c84bbaa850cabc153f90e7d440c5823d92`.
+
+Os resultados de GitHub Actions, a release estável e a verificação dos links
+serão registrados aqui após a execução remota dos gates autorizados.
