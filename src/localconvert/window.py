@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import os
+import sys
+import time
 from html import escape
 from pathlib import Path
 
+from PIL import Image
 from PySide6.QtCore import (
     QEvent,
     QLocale,
@@ -19,8 +22,6 @@ from PySide6.QtCore import (
     Slot,
 )
 from PySide6.QtGui import (
-    QAction,
-    QActionGroup,
     QCloseEvent,
     QColor,
     QDesktopServices,
@@ -28,6 +29,7 @@ from PySide6.QtGui import (
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
+    QFont,
     QFontMetrics,
     QGuiApplication,
     QIcon,
@@ -42,15 +44,17 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
-    QDialogButtonBox,
     QFileDialog,
     QFormLayout,
     QFrame,
+    QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
     QListView,
+    QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QMenu,
     QProgressBar,
@@ -62,6 +66,7 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -71,6 +76,7 @@ from . import __version__
 from .branding import asset_path
 from .conversion import Settings
 from .core import (
+    INPUT_FORMATS,
     MAX_TIFF_SIDE,
     Format,
     Issue,
@@ -78,23 +84,53 @@ from .core import (
     Result,
     Summary,
     has_tiff_deflate,
+    output_formats,
 )
 from .icons import FILE_ICONS, file_type_icon, lucide_icon
 from .jobs import ConversionJob, ScanJob
-from .media import AUDIO
-from .registry import CATEGORIES, DOC_IDS, FILES, IMAGE_IDS, SLIDE_IDS, SUFFIXES, Probe, targets
+from .media import AUDIO, find_tools
+from .registry import (
+    CATEGORIES,
+    DOC_IDS,
+    FILES,
+    IMAGE_IDS,
+    ROUTES,
+    SLIDE_IDS,
+    SUFFIXES,
+    Probe,
+    targets,
+)
 from .strings import TRANSLATIONS
 from .theme import SPACING, THEMES, apply_theme
 
 HEADERS = ("name", "format", "original", "output", "status")
-POPULAR_FORMATS = ("JPEG", "PNG", "PDF", "WEBP", "TIFF", "DOCX", "XLSX", "CSV", "MP4", "MP3")
+POPULAR_FORMATS = {
+    "images": ("JPEG", "PNG", "WEBP", "TIFF", "BMP"),
+    "pdf": ("PDF",),
+    "documents": ("DOCX", "PDF", "ODT", "TXT", "RTF"),
+    "tables": ("XLSX", "CSV", "ODS"),
+    "audio": ("MP3", "WAV", "FLAC", "AAC"),
+    "video": ("MP4", "WEBM", "MKV", "MOV"),
+}
+
+
+class SearchPopup(QFrame):
+    """Native Qt popup surface for a searchable format selector."""
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key.Key_Escape:
+            self.hide()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
 
 class AnchoredComboBox(QComboBox):
     """Combo box with a Lucide chevron and a popup placed against its current geometry."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, *, searchable: bool = False) -> None:
         super().__init__(parent)
+        self.searchable = searchable
         self.setObjectName("anchoredComboBox")
         self._icon_mode = "dark"
         self.setView(QListView(self))
@@ -110,11 +146,175 @@ class AnchoredComboBox(QComboBox):
         self.chevron.clicked.connect(self.showPopup)
         self.set_icon_mode(self._icon_mode)
         self._position_chevron()
+        self._popular_targets: set[str] = set()
+        self._popular_title = "Popular formats"
+        self._other_title = "Other formats"
+        self._no_results_title = "No formats found"
+        self._search_placeholder = ""
+        self._search_clear_label = ""
+
+    def _build_search_popup(self) -> None:
+        self.search_popup = SearchPopup(
+            self, Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint
+        )
+        self.search_popup.setObjectName("formatPopup")
+        self.search_popup.installEventFilter(self)
+        popup_layout = QVBoxLayout(self.search_popup)
+        popup_layout.setContentsMargins(8, 8, 8, 8)
+        popup_layout.setSpacing(6)
+        search_row = QWidget(self.search_popup)
+        search_layout = QHBoxLayout(search_row)
+        search_layout.setContentsMargins(0, 0, 0, 0)
+        search_layout.setSpacing(4)
+        self.search_edit = QLineEdit(search_row)
+        self.search_edit.setObjectName("formatPopupSearch")
+        self.search_edit.setPlaceholderText(self._search_placeholder)
+        self.search_edit.setToolTip(self._search_placeholder)
+        self.search_edit.setAccessibleName(self._search_placeholder)
+        self.search_edit.installEventFilter(self)
+        search_layout.addWidget(self.search_edit, 1)
+        self.search_clear = QToolButton(search_row)
+        self.search_clear.setObjectName("formatSearchClear")
+        self.search_clear.setAutoRaise(True)
+        self.search_clear.setFixedSize(32, 32)
+        self.search_clear.setAccessibleName(self._search_clear_label)
+        self.search_clear.setToolTip(self._search_clear_label)
+        self.search_clear.setIcon(lucide_icon("x", self._icon_mode, 13))
+        self.search_clear.setIconSize(QSize(13, 13))
+        self.search_clear.hide()
+        self.search_clear.clicked.connect(self.search_edit.clear)
+        self.search_edit.textChanged.connect(lambda text: self.search_clear.setVisible(bool(text)))
+        search_layout.addWidget(self.search_clear)
+        popup_layout.addWidget(search_row)
+        self.popup_list = QListWidget(self.search_popup)
+        self.popup_list.setObjectName("formatPopupList")
+        self.popup_list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.popup_list.setUniformItemSizes(False)
+        self.popup_list.setMaximumHeight(360)
+        self.popup_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.popup_list.installEventFilter(self)
+        self.popup_list.itemClicked.connect(self._activate_popup_item)
+        popup_layout.addWidget(self.popup_list)
+        self.search_edit.textChanged.connect(self._refresh_search_popup)
+
+    def set_search_labels(self, popular: str, other: str, no_results: str) -> None:
+        self._popular_title = popular
+        self._other_title = other
+        self._no_results_title = no_results
+        if hasattr(self, "popup_list"):
+            self._refresh_search_popup()
+
+    def set_popular_targets(self, targets: set[str]) -> None:
+        self._popular_targets = targets
+        if hasattr(self, "popup_list"):
+            self._refresh_search_popup()
+
+    def set_search_accessibility(self, placeholder: str, clear_label: str) -> None:
+        self._search_placeholder = placeholder
+        self._search_clear_label = clear_label
+        if hasattr(self, "search_edit"):
+            self.search_edit.setPlaceholderText(placeholder)
+            self.search_edit.setToolTip(placeholder)
+            self.search_edit.setAccessibleName(placeholder)
+            self.search_clear.setAccessibleName(clear_label)
+            self.search_clear.setToolTip(clear_label)
+
+    def clear_search(self) -> None:
+        if hasattr(self, "search_edit"):
+            self.search_edit.clear()
+
+    def _refresh_search_popup(self) -> None:
+        if not self.searchable or not hasattr(self, "popup_list"):
+            return
+        query = self.search_edit.text().strip().casefold()
+        popular: list[int] = []
+        other: list[int] = []
+        for index in range(self.count()):
+            target = self.itemData(index)
+            label = self.itemText(index)
+            aliases = {str(target).casefold(), label.casefold()}
+            if target == "JPEG":
+                aliases.update(("jpg", "jpeg"))
+            if query and not any(query in alias for alias in aliases):
+                continue
+            (popular if target in self._popular_targets else other).append(index)
+
+        self.popup_list.clear()
+        for title, indexes in ((self._popular_title, popular), (self._other_title, other)):
+            if not indexes:
+                continue
+            heading = QListWidgetItem(title)
+            heading.setFlags(Qt.ItemFlag.ItemIsEnabled)
+            heading.setForeground(QColor(THEMES[self._icon_mode]["muted"]))
+            heading.setBackground(QColor(THEMES[self._icon_mode]["raised"]))
+            font = QFont(self.font())
+            font.setWeight(QFont.Weight.DemiBold)
+            heading.setFont(font)
+            heading.setSizeHint(QSize(0, 26))
+            self.popup_list.addItem(heading)
+            for index in indexes:
+                item = QListWidgetItem(self.itemIcon(index), self.itemText(index))
+                item.setData(Qt.ItemDataRole.UserRole, self.itemData(index))
+                tooltip = self.itemData(index, Qt.ItemDataRole.ToolTipRole)
+                if tooltip:
+                    item.setToolTip(str(tooltip))
+                item.setSizeHint(QSize(0, 36))
+                self.popup_list.addItem(item)
+                if self.itemData(index) == self.currentData():
+                    item.setSelected(True)
+                    self.popup_list.setCurrentItem(item)
+
+        if self.popup_list.count() == 0:
+            empty = QListWidgetItem(self._no_results_title)
+            empty.setFlags(Qt.ItemFlag.NoItemFlags)
+            empty.setSizeHint(QSize(0, 36))
+            self.popup_list.addItem(empty)
+        content_height = sum(
+            self.popup_list.item(index).sizeHint().height()
+            for index in range(self.popup_list.count())
+        )
+        self.popup_list.setFixedHeight(min(360, max(36, content_height + 4)))
+        if self.search_popup.isVisible():
+            QTimer.singleShot(0, lambda popup=self.search_popup: self._position_popup(popup))
+
+    def _activate_popup_item(self, item: QListWidgetItem) -> None:
+        target = item.data(Qt.ItemDataRole.UserRole)
+        if target is None:
+            return
+        index = self.findData(target)
+        if index >= 0:
+            self.setCurrentIndex(index)
+            self.hidePopup()
+
+    def _focus_popup_result(self) -> None:
+        fallback = None
+        for index in range(self.popup_list.count()):
+            item = self.popup_list.item(index)
+            if item.flags() & Qt.ItemFlag.ItemIsSelectable:
+                fallback = fallback or item
+                if item.data(Qt.ItemDataRole.UserRole) == self.currentData():
+                    self.popup_list.setCurrentItem(item)
+                    break
+        else:
+            if fallback is None:
+                self.search_edit.setFocus(Qt.FocusReason.TabFocusReason)
+                return
+            self.popup_list.setCurrentItem(fallback)
+        self.popup_list.setFocus(Qt.FocusReason.TabFocusReason)
+
+    def _activate_current_popup_item(self) -> None:
+        item = self.popup_list.currentItem()
+        if item is not None:
+            self._activate_popup_item(item)
 
     def set_icon_mode(self, mode: str) -> None:
         self._icon_mode = mode
         self.chevron.setIcon(lucide_icon("chevron-down", mode, 14))
         self.chevron.setIconSize(QSize(14, 14))
+        search_clear = getattr(self, "search_clear", None)
+        if search_clear is not None:
+            search_clear.setIcon(lucide_icon("x", mode, 12))
+            search_clear.setIconSize(QSize(12, 12))
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -126,6 +326,18 @@ class AnchoredComboBox(QComboBox):
         self.chevron.raise_()
 
     def showPopup(self) -> None:
+        if self.searchable:
+            if not hasattr(self, "search_popup"):
+                self._build_search_popup()
+            self.clear_search()
+            self._refresh_search_popup()
+            self.search_popup.show()
+            QTimer.singleShot(0, lambda popup=self.search_popup: self._position_popup(popup))
+            application = QApplication.instance()
+            if application is not None:
+                application.installEventFilter(self)
+            self.search_edit.setFocus(Qt.FocusReason.PopupFocusReason)
+            return
         super().showPopup()
         application = QApplication.instance()
         if application is not None:
@@ -134,6 +346,9 @@ class AnchoredComboBox(QComboBox):
 
     def _place_popup(self) -> None:
         popup = self.view().window()
+        self._position_popup(popup)
+
+    def _position_popup(self, popup: QWidget) -> None:
         application = QGuiApplication.instance()
         screen = (
             QGuiApplication.screenAt(self.mapToGlobal(self.rect().center()))
@@ -169,17 +384,62 @@ class AnchoredComboBox(QComboBox):
         popup.move(x, y)
 
     def hidePopup(self) -> None:
+        if self.searchable:
+            if not hasattr(self, "search_popup"):
+                return
+            application = QApplication.instance()
+            if application is not None:
+                application.removeEventFilter(self)
+            visible = self.search_popup.isVisible()
+            if visible:
+                self.search_popup.hide()
+                self.setFocus(Qt.FocusReason.PopupFocusReason)
+            return
         application = QApplication.instance()
         if application is not None:
             application.removeEventFilter(self)
         super().hidePopup()
 
     def eventFilter(self, watched: object, event: QEvent) -> bool:
+        if (
+            self.searchable
+            and hasattr(self, "search_popup")
+            and watched is self.search_popup
+            and event.type() == QEvent.Type.Hide
+        ):
+            application = QApplication.instance()
+            if application is not None:
+                application.removeEventFilter(self)
+        if self.searchable and event.type() == QEvent.Type.KeyPress:
+            key = event.key()
+            if key == Qt.Key.Key_Escape:
+                self.hidePopup()
+                return True
+            if watched is self.search_edit and key in (Qt.Key.Key_Down, Qt.Key.Key_Up):
+                self._focus_popup_result()
+                return True
+            if watched is self.search_edit and key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                self._focus_popup_result()
+                self._activate_current_popup_item()
+                return True
+            if watched is self.popup_list and key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                self._activate_current_popup_item()
+                return True
         if event.type() == QEvent.Type.MouseButtonPress and isinstance(watched, QWidget):
-            popup = self.view().window()
+            popup = (
+                self.search_popup
+                if self.searchable and hasattr(self, "search_popup")
+                else self.view().window()
+            )
             inside_combo = watched is self or self.isAncestorOf(watched)
             inside_popup = watched is popup or popup.isAncestorOf(watched)
             if popup.isVisible() and not (inside_combo or inside_popup):
+                if self.searchable:
+                    popup.hide()
+                    application = QApplication.instance()
+                    if application is not None:
+                        application.removeEventFilter(self)
+                    return False
                 self.hidePopup()
         return super().eventFilter(watched, event)
 
@@ -221,56 +481,336 @@ class QualityInput(QLineEdit):
             self.setText(str(self._last_valid))
 
 
-class AboutDialog(QDialog):
-    def __init__(self, language: str, theme_mode: str, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        text = TRANSLATIONS[language]
-        self.setWindowTitle(text["about"])
-        self.setMinimumWidth(420)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 22, 24, 18)
-        layout.setSpacing(14)
+class PreferencesDialog(QDialog):
+    languageChanged = Signal(str)
+    appearanceChanged = Signal(str)
+    rememberDestinationChanged = Signal(bool)
+    qualityChanged = Signal(int)
 
+    SECTIONS = ("general", "appearance", "conversion", "components", "about")
+
+    def __init__(self, window: MainWindow, initial_section: str = "general") -> None:
+        super().__init__(window)
+        self.window = window
+        self.language = window.language
+        self.theme_mode = window.theme_mode
+        self.appearance_mode = window.appearance_mode
+        self.setMinimumSize(600, 470)
+        self.resize(680, 540)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(12)
+        self.tabs = QTabWidget()
+        layout.addWidget(self.tabs, 1)
+        self._build_general()
+        self._build_appearance()
+        self._build_conversion()
+        self._build_components()
+        self._build_about()
+
+        footer = QHBoxLayout()
+        footer.addStretch()
+        self.close_button = QPushButton()
+        self.close_button.setObjectName("primary")
+        self.close_button.clicked.connect(self.accept)
+        footer.addWidget(self.close_button)
+        layout.addLayout(footer)
+        self.update_language(self.language)
+        self.set_theme(self.theme_mode, self.appearance_mode)
+        self.tabs.setCurrentIndex(self.SECTIONS.index(initial_section))
+
+    def t(self, key: str, **values: object) -> str:
+        return TRANSLATIONS[self.language][key].format(**values)
+
+    def _build_general(self) -> None:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(16, 18, 16, 12)
+        layout.setSpacing(14)
+        form = QFormLayout()
+        form.setVerticalSpacing(12)
+        form.setHorizontalSpacing(18)
+        self.language_label = QLabel()
+        self.language_combo = QComboBox()
+        self.language_combo.addItem("Português (Brasil)", "pt_BR")
+        self.language_combo.addItem("English", "en")
+        self.language_label.setBuddy(self.language_combo)
+        form.addRow(self.language_label, self.language_combo)
+        layout.addLayout(form)
+        self.remember_destination_check = QCheckBox()
+        self.remember_destination_check.setToolTip(self.t("remember_destination_tip"))
+        self.remember_destination_check.setChecked(
+            self.window.preferences.value("remember_destination", False, type=bool)
+        )
+        layout.addWidget(self.remember_destination_check)
+        self.destination_hint = muted()
+        self.destination_hint.setWordWrap(True)
+        layout.addWidget(self.destination_hint)
+        layout.addStretch()
+        self.tabs.addTab(page, "")
+        self.language_combo.currentIndexChanged.connect(self._language_changed)
+        self.remember_destination_check.toggled.connect(self.rememberDestinationChanged)
+
+    def _build_appearance(self) -> None:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(16, 18, 16, 12)
+        layout.setSpacing(14)
+        form = QFormLayout()
+        form.setVerticalSpacing(12)
+        form.setHorizontalSpacing(18)
+        self.appearance_label = QLabel()
+        self.appearance_combo = QComboBox()
+        for mode in ("system", "light", "dark"):
+            self.appearance_combo.addItem("", mode)
+        self.appearance_label.setBuddy(self.appearance_combo)
+        form.addRow(self.appearance_label, self.appearance_combo)
+        layout.addLayout(form)
+        layout.addStretch()
+        self.tabs.addTab(page, "")
+        self.appearance_combo.currentIndexChanged.connect(self._appearance_changed)
+
+    def _build_conversion(self) -> None:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(16, 18, 16, 12)
+        layout.setSpacing(14)
+        form = QFormLayout()
+        form.setVerticalSpacing(12)
+        form.setHorizontalSpacing(18)
+        self.default_quality_label = QLabel()
+        self.default_quality = QSpinBox()
+        self.default_quality.setRange(1, 100)
+        self.default_quality.setSuffix(" %")
+        self.default_quality.setValue(self.window.quality_value)
+        self.default_quality_label.setBuddy(self.default_quality)
+        form.addRow(self.default_quality_label, self.default_quality)
+        layout.addLayout(form)
+        self.quality_hint = muted()
+        self.quality_hint.setWordWrap(True)
+        layout.addWidget(self.quality_hint)
+        layout.addStretch()
+        self.tabs.addTab(page, "")
+        self.default_quality.valueChanged.connect(self.qualityChanged)
+
+    def _build_components(self) -> None:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(16, 16, 16, 12)
+        layout.setSpacing(12)
+
+        self.dependencies_group = QGroupBox()
+        form = QFormLayout(self.dependencies_group)
+        form.setVerticalSpacing(10)
+        form.setHorizontalSpacing(18)
+        self.ffmpeg_status = QLabel()
+        self.heif_status = QLabel()
+        self.jxl_status = QLabel()
+        for label in (self.ffmpeg_status, self.heif_status, self.jxl_status):
+            label.setWordWrap(True)
+        self.ffmpeg_label = QLabel()
+        self.heif_label = QLabel("HEIC / HEIF")
+        self.jxl_label = QLabel("JPEG XL")
+        form.addRow(self.ffmpeg_label, self.ffmpeg_status)
+        form.addRow(self.heif_label, self.heif_status)
+        form.addRow(self.jxl_label, self.jxl_status)
+        layout.addWidget(self.dependencies_group)
+
+        self.formats_group = QGroupBox()
+        formats_layout = QVBoxLayout(self.formats_group)
+        self.image_input_formats = muted()
+        self.image_output_formats = muted()
+        self.office_output_formats = muted()
+        self.media_formats = muted()
+        self.component_note = muted()
+        for label in (
+            self.image_input_formats,
+            self.image_output_formats,
+            self.office_output_formats,
+            self.media_formats,
+            self.component_note,
+        ):
+            label.setWordWrap(True)
+            formats_layout.addWidget(label)
+        layout.addWidget(self.formats_group)
+        layout.addStretch()
+        self.tabs.addTab(page, "")
+
+    def _build_about(self) -> None:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(18, 22, 18, 16)
+        layout.setSpacing(13)
         identity = QHBoxLayout()
-        logo = QLabel()
-        logo.setObjectName("aboutLogo")
-        logo_asset = "localconvert-light.png" if theme_mode == "light" else "localconvert.png"
-        logo.setPixmap(QIcon(str(asset_path(logo_asset))).pixmap(52, 52))
-        logo.setAccessibleName("LocalConvert Transform")
-        identity.addWidget(logo)
-        title_stack = QVBoxLayout()
-        title_stack.setSpacing(2)
-        name = QLabel("LocalConvert")
-        name.setObjectName("title")
-        version = QLabel(f"v{__version__}")
-        version.setObjectName("aboutVersion")
-        version.setProperty("muted", True)
-        self.version_label = version
-        title_stack.addWidget(name)
-        title_stack.addWidget(version)
-        identity.addLayout(title_stack)
+        self.about_logo = QLabel()
+        self.about_logo.setObjectName("aboutLogo")
+        self.about_logo.setAccessibleName("LocalConvert Transform")
+        identity.addWidget(self.about_logo)
+        name_stack = QVBoxLayout()
+        name_stack.setSpacing(2)
+        self.about_name = QLabel("LocalConvert")
+        self.about_name.setObjectName("title")
+        self.about_version = muted()
+        self.about_version.setText(f"v{__version__}")
+        name_stack.addWidget(self.about_name)
+        name_stack.addWidget(self.about_version)
+        identity.addLayout(name_stack)
         identity.addStretch()
         layout.addLayout(identity)
+        self.about_description = QLabel()
+        self.about_description.setWordWrap(True)
+        layout.addWidget(self.about_description)
+        self.about_tagline = muted()
+        layout.addWidget(self.about_tagline)
+        self.about_privacy = QLabel()
+        self.about_privacy.setObjectName("details")
+        self.about_privacy.setWordWrap(True)
+        layout.addWidget(self.about_privacy)
+        self.about_source = QLabel()
+        self.about_developer = QLabel()
+        self.about_license = QLabel()
+        for label in (self.about_source, self.about_developer, self.about_license):
+            layout.addWidget(label)
+        links = QHBoxLayout()
+        self.github = QLabel('<a href="https://github.com/oliverzxr/local-convert">GitHub</a>')
+        self.github.setOpenExternalLinks(True)
+        self.github.setAccessibleName(TRANSLATIONS[self.language]["about_github"])
+        links.addWidget(self.github)
+        links.addStretch()
+        self.notices_button = QPushButton()
+        self.notices_button.setObjectName("secondary")
+        self.notices_button.clicked.connect(self._open_notices)
+        links.addWidget(self.notices_button)
+        layout.addLayout(links)
+        layout.addStretch()
+        self.tabs.addTab(page, "")
+        self._refresh_component_status()
 
-        description = QLabel(text["about_description"])
-        description.setWordWrap(True)
-        layout.addWidget(description)
-        privacy = QLabel(text["about_privacy"])
-        privacy.setObjectName("details")
-        privacy.setWordWrap(True)
-        layout.addWidget(privacy)
-        footer = QHBoxLayout()
-        license_label = QLabel(text["about_license"])
-        github = QLabel('<a href="https://github.com/oliverzxr/local-convert">GitHub</a>')
-        github.setOpenExternalLinks(True)
-        github.setAccessibleName(text["about_github"])
-        footer.addWidget(license_label)
-        footer.addStretch()
-        footer.addWidget(github)
-        layout.addLayout(footer)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+    def _refresh_component_status(self) -> None:
+        text = TRANSLATIONS[self.language]
+        tools = find_tools()
+        self.ffmpeg_status.setText(
+            text["component_ffmpeg_found"].format(path=os.fspath(tools.ffmpeg.parent))
+            if tools
+            else text["component_ffmpeg_missing"]
+        )
+        Image.init()
+        extensions = Image.registered_extensions()
+        heif_input = any(
+            extensions.get(extension) in Image.OPEN for extension in (".heic", ".heif")
+        )
+        jxl_input = extensions.get(".jxl") in Image.OPEN
+        image_outputs = {format_.value for format_ in output_formats()}
+        self.heif_status.setText(
+            text["component_heif"].format(
+                input=text["component_available"] if heif_input else text["component_missing"],
+                output=text["component_available"]
+                if "HEIF" in image_outputs
+                else text["component_missing"],
+            )
+        )
+        self.jxl_status.setText(
+            text["component_jxl"].format(
+                input=text["component_available"] if jxl_input else text["component_missing"],
+                output=text["component_available"]
+                if "JXL" in image_outputs
+                else text["component_missing"],
+            )
+        )
+        image_inputs = sorted({name for name in INPUT_FORMATS})
+        self.image_input_formats.setText(
+            text["component_image_inputs"].format(
+                label=text["supported_image_inputs"], formats=", ".join(image_inputs)
+            )
+        )
+        self.image_output_formats.setText(
+            text["component_image_outputs"].format(
+                formats=", ".join(sorted(image_outputs)) or text["component_missing"]
+            )
+        )
+        office_targets = set().union(
+            *(route.outputs for route in ROUTES if route.engine in {"Text/Office", "csv/openpyxl"})
+        )
+        office_names = sorted(FILES[target].name for target in office_targets if target in FILES)
+        self.office_output_formats.setText(
+            text["component_office_outputs"].format(formats=", ".join(office_names))
+        )
+        self.media_formats.setText(
+            text["component_media_note"] if tools else text["component_media_outputs"]
+        )
+        self.component_note.setText(text["component_note"])
+
+    def _open_notices(self) -> None:
+        root = (
+            Path(sys.executable).resolve().parent
+            if getattr(sys, "frozen", False)
+            else Path(__file__).resolve().parents[2]
+        )
+        path = root / "THIRD_PARTY_NOTICES.md"
+        if path.is_file():
+            QDesktopServices.openUrl(QUrl.fromLocalFile(os.fspath(path)))
+
+    def _language_changed(self, _index: int) -> None:
+        language = self.language_combo.currentData()
+        if language in TRANSLATIONS:
+            self.update_language(language)
+            self.languageChanged.emit(language)
+
+    def _appearance_changed(self, _index: int) -> None:
+        appearance = self.appearance_combo.currentData()
+        if appearance in {"system", "light", "dark"}:
+            self.appearanceChanged.emit(appearance)
+
+    def update_language(self, language: str) -> None:
+        if language not in TRANSLATIONS:
+            return
+        self.language = language
+        text = TRANSLATIONS[language]
+        self.setWindowTitle(text["settings_menu"])
+        old = self.language_combo.blockSignals(True)
+        self.language_combo.setCurrentIndex(self.language_combo.findData(language))
+        self.language_combo.blockSignals(old)
+        self.language_label.setText(text["language"])
+        self.remember_destination_check.setText(text["remember_destination"])
+        self.remember_destination_check.setToolTip(text["remember_destination_tip"])
+        self.destination_hint.setText(text["remember_destination_tip"])
+        self.appearance_label.setText(text["appearance"])
+        for index, key in enumerate(("theme_system", "theme_light", "theme_dark")):
+            self.appearance_combo.setItemText(index, text[key])
+        self.default_quality_label.setText(text["default_quality"])
+        self.quality_hint.setText(text["quality_persistence_tip"])
+        self.tabs.setTabText(0, text["settings_general"])
+        self.tabs.setTabText(1, text["settings_appearance"])
+        self.tabs.setTabText(2, text["settings_conversion"])
+        self.tabs.setTabText(3, text["settings_components"])
+        self.tabs.setTabText(4, text["about"])
+        self.dependencies_group.setTitle(text["components_dependencies"])
+        self.formats_group.setTitle(text["supported_formats"])
+        self.ffmpeg_label.setText("FFmpeg / FFprobe")
+        self._refresh_component_status()
+        self.about_description.setText(text["about_description"])
+        self.about_tagline.setText(text["tagline"])
+        self.about_privacy.setText(text["about_privacy"])
+        self.about_source.setText(text["about_open_source"])
+        self.about_developer.setText(text["about_developer"])
+        self.about_license.setText(text["about_license"])
+        self.github.setAccessibleName(text["about_github"])
+        self.notices_button.setText(text["about_notices"])
+        self.close_button.setText(text["close"])
+
+    def set_theme(self, theme_mode: str, appearance_mode: str) -> None:
+        self.theme_mode = theme_mode
+        self.appearance_mode = appearance_mode
+        asset = "localconvert-light.png" if theme_mode == "light" else "localconvert.png"
+        self.about_logo.setPixmap(QIcon(str(asset_path(asset))).pixmap(46, 46))
+        old = self.appearance_combo.blockSignals(True)
+        self.appearance_combo.setCurrentIndex(self.appearance_combo.findData(appearance_mode))
+        self.appearance_combo.blockSignals(old)
+
+    def show_section(self, section_name: str) -> None:
+        if section_name in self.SECTIONS:
+            self.tabs.setCurrentIndex(self.SECTIONS.index(section_name))
 
 
 def section(text: str = "") -> QLabel:
@@ -341,6 +881,18 @@ class MainWindow(QMainWindow):
             self.appearance_mode = "system"
         self.theme_mode = self._resolve_appearance(self.appearance_mode)
         apply_theme(QApplication.instance(), self.theme_mode)
+        self.remember_destination = self.preferences.value("remember_destination", False, type=bool)
+        remembered_path = self.preferences.value("destination", "")
+        self.destination = (
+            Path(remembered_path)
+            if self.remember_destination and remembered_path and Path(remembered_path).is_dir()
+            else None
+        )
+        try:
+            stored_quality = int(self.preferences.value("jpeg_quality", 85))
+        except (TypeError, ValueError):
+            stored_quality = 85
+        self.quality_value = min(100, max(1, stored_quality))
         self.setWindowTitle("LocalConvert")
         self.setWindowIcon(QIcon(str(asset_path("localconvert.png"))))
         self.setAcceptDrops(True)
@@ -352,13 +904,22 @@ class MainWindow(QMainWindow):
         self.sources: list[Path] = []
         self.probes: dict[Path, Probe] = {}
         self.results: dict[Path, Result] = {}
-        self.destination: Path | None = None
         self.job: ScanJob | ConversionJob | None = None
         self.batch_sources: tuple[Path, ...] = ()
+        self.batch_started_at: float | None = None
+        self.batch_elapsed_seconds: float | None = None
         self.batch_done = False
         self.batch_cancelled = False
         self.closing = False
         self.feedback: tuple[str, dict[str, object]] | None = None
+        self.preferences_dialog: PreferencesDialog | None = None
+        self.preference_sync_timer = QTimer(self)
+        self.preference_sync_timer.setSingleShot(True)
+        self.preference_sync_timer.setInterval(350)
+        self.preference_sync_timer.timeout.connect(self._sync_preferences)
+        self.elapsed_timer = QTimer(self)
+        self.elapsed_timer.setInterval(1000)
+        self.elapsed_timer.timeout.connect(self._update_progress)
 
         root = QWidget()
         root.setObjectName("workspace")
@@ -368,14 +929,6 @@ class MainWindow(QMainWindow):
         layout.setSpacing(SPACING["sm"])
         layout.addLayout(self._build_header())
         layout.addWidget(rule())
-        intro = QVBoxLayout()
-        intro.setSpacing(1)
-        self.workspace_title = QLabel()
-        self.workspace_title.setObjectName("workspaceTitle")
-        self.workspace_hint = muted()
-        intro.addWidget(self.workspace_title)
-        intro.addWidget(self.workspace_hint)
-        layout.addLayout(intro)
         content = QHBoxLayout()
         content.setSpacing(SPACING["md"])
         content.addWidget(self._build_queue(), 1)
@@ -383,6 +936,8 @@ class MainWindow(QMainWindow):
         layout.addLayout(content, 1)
         layout.addWidget(rule())
         layout.addLayout(self._build_footer())
+        if self.destination is not None:
+            self.destination_text.set_path(self.destination)
         self._connect_controls()
         self._apply_theme(self.theme_mode)
 
@@ -397,6 +952,10 @@ class MainWindow(QMainWindow):
 
     def t(self, key: str, **values: object) -> str:
         return TRANSLATIONS[self.language][key].format(**values)
+
+    @Slot()
+    def _sync_preferences(self) -> None:
+        self.preferences.sync()
 
     def _build_header(self) -> QHBoxLayout:
         row = QHBoxLayout()
@@ -429,37 +988,6 @@ class MainWindow(QMainWindow):
         self.settings_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.settings_button.setIcon(lucide_icon("settings", self.theme_mode, 17))
         self.settings_button.setIconSize(QSize(18, 18))
-        self.settings_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.settings_menu = QMenu(self.settings_button)
-        self.appearance_menu = self.settings_menu.addMenu(
-            lucide_icon("monitor", self.theme_mode, 17), ""
-        )
-        self.appearance_group = QActionGroup(self)
-        self.appearance_group.setExclusive(True)
-        self.system_action = QAction(self)
-        self.light_action = QAction(self)
-        self.dark_action = QAction(self)
-        for action in (self.system_action, self.light_action, self.dark_action):
-            action.setCheckable(True)
-            self.appearance_group.addAction(action)
-            self.appearance_menu.addAction(action)
-        self.language_menu = self.settings_menu.addMenu(
-            lucide_icon("languages", self.theme_mode, 17), ""
-        )
-        self.language_group = QActionGroup(self)
-        self.language_group.setExclusive(True)
-        self.language_pt_action = QAction(self)
-        self.language_pt_action.setCheckable(True)
-        self.language_en_action = QAction(self)
-        self.language_en_action.setCheckable(True)
-        for action in (self.language_pt_action, self.language_en_action):
-            self.language_group.addAction(action)
-            self.language_menu.addAction(action)
-        self.settings_menu.addSeparator()
-        self.about_action = self.settings_menu.addAction(
-            lucide_icon("info", self.theme_mode, 17), ""
-        )
-        self.settings_button.setMenu(self.settings_menu)
         self.settings_button.setAccessibleName(self.t("settings_menu"))
         self.settings_button.setToolTip(self.t("settings_menu"))
         row.addWidget(self.settings_button)
@@ -491,23 +1019,22 @@ class MainWindow(QMainWindow):
         self.add_folder.setObjectName("toolbarSecondary")
         self.add_folder.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.remove = QToolButton()
-        self.remove.setObjectName("toolbarDanger")
+        self.remove.setObjectName("toolbarSecondary")
+        self.remove.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.remove.setToolTip(self.t("remove"))
-        self.remove.setAccessibleName(self.t("remove"))
         self.clear = QToolButton()
         self.clear.setObjectName("toolbarDanger")
+        self.clear.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.clear.setToolTip(self.t("clear"))
         self.clear.setAccessibleName(self.t("clear"))
         for button, icon_name in (
             (self.add_files, "file-plus"),
             (self.add_folder, "folder-plus"),
             (self.remove, "trash"),
-            (self.clear, "x"),
+            (self.clear, "circle-x"),
         ):
             button.setIcon(lucide_icon(icon_name, self.theme_mode, 17))
             button.setIconSize(QSize(17, 17))
-        self.remove.setFixedSize(36, 34)
-        self.clear.setFixedSize(36, 34)
         for button in (self.add_files, self.add_folder, self.remove, self.clear):
             toolbar.addWidget(button)
         toolbar.addStretch()
@@ -528,10 +1055,12 @@ class MainWindow(QMainWindow):
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setDefaultSectionSize(40)
         header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for column, width in enumerate((68, 86, 100, 112), start=1):
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
+        header.resizeSection(0, 320)
+        for column, width in enumerate((72, 96, 112, 118), start=1):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
             header.resizeSection(column, width)
+        header.setStretchLastSection(True)
         self.drop = QFrame()
         self.drop.setObjectName("emptyDrop")
         self.drop.setAcceptDrops(False)
@@ -554,16 +1083,6 @@ class MainWindow(QMainWindow):
         self.empty_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty_hint.setWordWrap(True)
         empty_layout.addWidget(self.empty_hint)
-        self.supported_types = QLabel()
-        self.supported_types.setObjectName("supportedTypes")
-        self.supported_types.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.supported_types.setWordWrap(True)
-        empty_layout.addWidget(self.supported_types)
-        self.optional_dependencies = muted()
-        self.optional_dependencies.setObjectName("optionalDependencies")
-        self.optional_dependencies.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.optional_dependencies.setWordWrap(True)
-        empty_layout.addWidget(self.optional_dependencies)
         empty_actions = QHBoxLayout()
         empty_actions.setSpacing(SPACING["sm"])
         empty_actions.addStretch()
@@ -578,6 +1097,15 @@ class MainWindow(QMainWindow):
         empty_actions.addWidget(self.empty_add_folder)
         empty_actions.addStretch()
         empty_layout.addLayout(empty_actions)
+        self.supported_formats_button = QToolButton()
+        self.supported_formats_button.setObjectName("linkButton")
+        self.supported_formats_button.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+        )
+        self.supported_formats_button.setIcon(lucide_icon("file-type", self.theme_mode, 15))
+        empty_layout.addWidget(
+            self.supported_formats_button, alignment=Qt.AlignmentFlag.AlignHCenter
+        )
         empty_layout.addStretch()
         self.queue_stack = QStackedWidget()
         self.queue_stack.addWidget(self.drop)
@@ -595,10 +1123,11 @@ class MainWindow(QMainWindow):
     def _build_settings(self) -> QFrame:
         panel = QFrame()
         panel.setObjectName("sidebar")
-        panel.setFixedWidth(320)
-        panel.setMinimumWidth(320)
+        panel.setMinimumWidth(300)
+        panel.setMaximumWidth(420)
+        panel.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(SPACING["lg"], SPACING["md"], SPACING["lg"], SPACING["md"])
+        layout.setContentsMargins(SPACING["lg"], SPACING["sm"], SPACING["lg"], SPACING["sm"])
         layout.setSpacing(SPACING["sm"])
         self.settings_title = section()
         layout.addWidget(self.settings_title)
@@ -615,23 +1144,18 @@ class MainWindow(QMainWindow):
         self.category_label.setBuddy(self.category)
         form.addRow(self.category_label, self.category)
         self.format_label = QLabel()
-        self.formats = AnchoredComboBox()
+        self.formats = AnchoredComboBox(searchable=True)
         self.formats.setAccessibleName(self.t("format"))
         self.format_label.setBuddy(self.formats)
         form.addRow(self.format_label, self.formats)
-        self.format_search = QLineEdit()
-        self.format_search.setClearButtonEnabled(True)
-        self.format_search.setVisible(False)
-        form.addRow(self.format_search)
-
         self.option_label = QLabel()
         self.option_stack = QStackedWidget()
-        self.quality = QualityInput()
+        self.quality = QualityInput(self.quality_value)
         self.quality_percent = QLabel("%")
         self.quality_percent.setProperty("muted", True)
         self.quality_slider = QSlider(Qt.Orientation.Horizontal)
         self.quality_slider.setRange(1, 100)
-        self.quality_slider.setValue(85)
+        self.quality_slider.setValue(self.quality_value)
         self.quality_slider.setAccessibleName(self.t("quality"))
         self.quality_slider.setToolTip(self.t("quality_tip"))
         quality_row = QHBoxLayout()
@@ -739,9 +1263,11 @@ class MainWindow(QMainWindow):
         destination_row.addWidget(self.choose)
         layout.addWidget(self.destination_label)
         layout.addLayout(destination_row)
-        self.open_destination = QPushButton()
-        self.open_destination.setObjectName("secondary")
-        layout.addWidget(self.open_destination)
+        self.open_destination = QToolButton()
+        self.open_destination.setObjectName("toolbarSecondary")
+        self.open_destination.setFixedSize(36, 34)
+        self.open_destination.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        destination_row.addWidget(self.open_destination)
         self.notice = QLabel()
         self.notice.setObjectName("notice")
         self.notice.setTextFormat(Qt.TextFormat.PlainText)
@@ -767,6 +1293,7 @@ class MainWindow(QMainWindow):
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.size_summary = muted()
+        self.size_summary.setTextFormat(Qt.TextFormat.PlainText)
         self.progress = QProgressBar()
         self.progress.setTextVisible(False)
         self.progress.setObjectName("conversionProgress")
@@ -783,12 +1310,8 @@ class MainWindow(QMainWindow):
         return footer
 
     def _connect_controls(self) -> None:
-        self.system_action.triggered.connect(lambda: self._set_appearance("system"))
-        self.light_action.triggered.connect(lambda: self._set_appearance("light"))
-        self.dark_action.triggered.connect(lambda: self._set_appearance("dark"))
-        self.language_pt_action.triggered.connect(lambda: self._set_language("pt_BR"))
-        self.language_en_action.triggered.connect(lambda: self._set_language("en"))
-        self.about_action.triggered.connect(self._show_about)
+        self.settings_button.clicked.connect(self._show_preferences)
+        self.supported_formats_button.clicked.connect(lambda: self._show_preferences("components"))
         QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_appearance_changed)
         self.add_files.clicked.connect(self._select_files)
         self.empty_add_files.clicked.connect(self._select_files)
@@ -802,12 +1325,12 @@ class MainWindow(QMainWindow):
         self.cancel.clicked.connect(self._cancel_batch)
         self.category.currentIndexChanged.connect(self._category_changed)
         self.formats.currentIndexChanged.connect(self._update_settings)
-        self.format_search.textChanged.connect(self._update_formats)
         self.lossless.toggled.connect(self._update_settings)
         self.resize_check.toggled.connect(self._update_settings)
         self.quality.valueChanged.connect(self.quality_slider.setValue)
         self.quality_slider.valueChanged.connect(self.quality.setValue)
         self.quality.valueChanged.connect(self._update_quality_preset_state)
+        self.quality.valueChanged.connect(self._persist_quality)
         self.advanced_toggle.toggled.connect(self._toggle_advanced)
         self.table.itemSelectionChanged.connect(self._selection_changed)
         self.table.customContextMenuRequested.connect(self._show_row_menu)
@@ -857,12 +1380,6 @@ class MainWindow(QMainWindow):
         self.brand_icon.setPixmap(icon.pixmap(36, 36))
         self.privacy_icon.setPixmap(lucide_icon("lock-keyhole", mode, 15, "success").pixmap(15, 15))
         self.settings_button.setIcon(lucide_icon("settings", mode, 17))
-        self.appearance_menu.setIcon(lucide_icon("monitor", mode, 17))
-        self.language_menu.setIcon(lucide_icon("languages", mode, 17))
-        self.about_action.setIcon(lucide_icon("info", mode, 17))
-        self.system_action.setIcon(lucide_icon("monitor", mode, 17))
-        self.light_action.setIcon(lucide_icon("sun", mode, 17))
-        self.dark_action.setIcon(lucide_icon("moon", mode, 17))
         self.advanced_toggle.setIcon(
             lucide_icon(
                 "chevron-down" if self.advanced_toggle.isChecked() else "chevron-right",
@@ -876,23 +1393,25 @@ class MainWindow(QMainWindow):
             (self.add_files, "file-plus"),
             (self.add_folder, "folder-plus"),
             (self.remove, "trash"),
-            (self.clear, "x"),
+            (self.clear, "circle-x"),
             (self.empty_add_files, "file-plus"),
             (self.empty_add_folder, "folder-plus"),
             (self.choose, "folder-open"),
             (self.open_destination, "folder-open"),
         ):
             button.setIcon(lucide_icon(icon_name, mode, 17))
+        self.clear.setIcon(lucide_icon("circle-x", mode, 17, "danger"))
         self.empty_icon.setPixmap(lucide_icon("files", mode, 38, "accent").pixmap(38, 38))
-        self.system_action.setChecked(self.appearance_mode == "system")
-        self.light_action.setChecked(self.appearance_mode == "light")
-        self.dark_action.setChecked(self.appearance_mode == "dark")
+        self.supported_formats_button.setIcon(lucide_icon("file-type", mode, 15))
+        if self.preferences_dialog is not None:
+            self.preferences_dialog.set_theme(mode, self.appearance_mode)
+        self.empty_add_files.setIcon(lucide_icon("file-plus", mode, 17, "accent_text"))
         for row, source in enumerate(self.sources):
             self._render_row(row, source)
         self._translate()
 
     def _category_changed(self) -> None:
-        self.format_search.clear()
+        self.formats.clear_search()
         self._update_formats()
 
     def _format_label(self, target: str) -> str:
@@ -901,8 +1420,6 @@ class MainWindow(QMainWindow):
         return FILES[target].name
 
     def _translate(self) -> None:
-        self.workspace_title.setText(self.t("workspace_title"))
-        self.workspace_hint.setText(self.t("workspace_hint"))
         for widget, key in (
             (self.subtitle, "tagline"),
             (self.privacy, "privacy"),
@@ -924,14 +1441,12 @@ class MainWindow(QMainWindow):
             (self.resize_check, "resize"),
             (self.destination_label, "destination"),
             (self.choose, "choose"),
-            (self.open_destination, "open_destination"),
             (self.cancel, "cancel"),
             (self.convert, "convert"),
             (self.no_compression, "no_compression"),
             (self.empty_title, "empty_title"),
             (self.empty_hint, "empty_hint"),
-            (self.supported_types, "supported_types"),
-            (self.optional_dependencies, "optional_dependencies"),
+            (self.supported_formats_button, "supported_formats"),
             (self.empty_add_files, "add_files"),
             (self.empty_add_folder, "add_folder"),
         ):
@@ -940,16 +1455,6 @@ class MainWindow(QMainWindow):
             self.t("advanced_hide" if self.advanced_toggle.isChecked() else "advanced")
         )
         self.settings_button.setText(self.t("settings_menu"))
-        self.appearance_menu.setTitle(self.t("appearance"))
-        self.language_menu.setTitle(self.t("language"))
-        self.system_action.setText(self.t("theme_system"))
-        self.dark_action.setText(self.t("theme_dark"))
-        self.light_action.setText(self.t("theme_light"))
-        self.language_pt_action.setText("Português (Brasil)")
-        self.language_en_action.setText("English")
-        self.language_pt_action.setChecked(self.language == "pt_BR")
-        self.language_en_action.setChecked(self.language == "en")
-        self.about_action.setText(self.t("about"))
         self.settings_button.setAccessibleName(self.t("settings_menu"))
         self.settings_button.setToolTip(self.t("settings_menu"))
         self.privacy.setToolTip(self.t("privacy_tip"))
@@ -968,9 +1473,10 @@ class MainWindow(QMainWindow):
         self.formats.chevron.setAccessibleName(self.t("expand_options"))
         self.category.setPlaceholderText(self.t("category_placeholder"))
         self.formats.setPlaceholderText(self.t("format_placeholder"))
-        self.format_search.setPlaceholderText(self.t("search_formats"))
-        self.format_search.setToolTip(self.t("search_formats"))
-        self.format_search.setAccessibleName(self.t("search_formats"))
+        self.formats.set_search_labels(
+            self.t("popular_formats"), self.t("other_formats"), self.t("no_formats_found")
+        )
+        self.formats.set_search_accessibility(self.t("search_formats"), self.t("clear_search"))
         self.quality_hint.setText(self.t("quality_tip"))
         self.quality_slider.setAccessibleName(self.t("quality"))
         self.quality_slider.setToolTip(self.t("quality_tip"))
@@ -998,10 +1504,14 @@ class MainWindow(QMainWindow):
         self.destination_text.setPlaceholderText(self.t("destination_hint"))
         self.choose.setIcon(lucide_icon("folder-open", self.theme_mode, 17))
         self.open_destination.setIcon(lucide_icon("folder-open", self.theme_mode, 17))
+        self.open_destination.setAccessibleName(self.t("open_destination"))
+        self.open_destination.setToolTip(self.t("open_destination"))
         for index in range(self.tiff_compression.count()):
             key = "deflate" if self.tiff_compression.itemData(index) else "no_compression"
             self.tiff_compression.setItemText(index, self.t(key))
         self._refresh_targets()
+        if self.preferences_dialog is not None:
+            self.preferences_dialog.update_language(self.language)
         for row, source in enumerate(self.sources):
             self._render_row(row, source)
         self._update_controls()
@@ -1060,20 +1570,15 @@ class MainWindow(QMainWindow):
             for target in self.available_targets
             if FILES[target].category == self.category.currentData()
         ]
-        candidates = source_candidates
-        search = self.format_search.text().strip().casefold()
-        if search:
-            candidates = [
-                target
-                for target in candidates
-                if search in self._format_label(target).casefold() or search in target.casefold()
-            ]
-        popular = [target for target in POPULAR_FORMATS if target in candidates]
-        remaining = [target for target in candidates if target not in popular]
-        ordered = candidates if search else popular + remaining
-        for index, target in enumerate(ordered):
-            if not search and index == len(popular) and popular and remaining:
-                self.formats.insertSeparator(self.formats.count())
+        popular = [
+            target
+            for target in POPULAR_FORMATS.get(self.category.currentData(), ())
+            if target in source_candidates
+        ]
+        remaining = [target for target in source_candidates if target not in popular]
+        ordered = popular + remaining
+        self.formats.set_popular_targets(set(popular))
+        for target in ordered:
             label = (
                 self.t("text_pdf")
                 if target == "PDF" and kinds and kinds <= DOC_IDS | SLIDE_IDS
@@ -1095,7 +1600,7 @@ class MainWindow(QMainWindow):
         index = self.formats.findData(previous) if previous is not None else -1
         if index >= 0:
             self.formats.setCurrentIndex(index)
-        elif ordered and not search:
+        elif ordered:
             self.formats.setCurrentIndex(self.formats.findData(ordered[0]))
         else:
             self.formats.setCurrentIndex(-1)
@@ -1103,15 +1608,17 @@ class MainWindow(QMainWindow):
         self.formats.setPlaceholderText(
             self.t("format_placeholder") if chosen else self.t("format_import_hint")
         )
-        show_search = len(source_candidates) >= 10
-        self.format_search.setVisible(show_search)
-        self.format_search.setEnabled(show_search and bool(candidates))
+        self.formats.set_search_labels(
+            self.t("popular_formats"), self.t("other_formats"), self.t("no_formats_found")
+        )
         self.formats.blockSignals(False)
         self._update_settings()
 
     @Slot()
     def _update_settings(self) -> None:
         target = self.formats.currentData()
+        if target == Format.JPEG and self.quality.value() != self.quality_value:
+            self.quality.setValue(self.quality_value)
         chosen = self._chosen_sources()
         hint = (
             "output_hint"
@@ -1119,6 +1626,7 @@ class MainWindow(QMainWindow):
             else ("output_unavailable" if chosen else "format_import_hint")
         )
         self.settings_hint.setText(self.t(hint))
+        self.settings_hint.setVisible(bool(chosen))
         kinds = {self.probes[path].kind for path in chosen}
         image_source = bool(kinds & IMAGE_IDS)
         pdf_source = "PDF" in kinds
@@ -1226,9 +1734,50 @@ class MainWindow(QMainWindow):
         self.advanced_toggle.setText(self.t("advanced_hide" if expanded else "advanced"))
 
     @Slot()
-    def _show_about(self) -> None:
-        self.about_dialog = AboutDialog(self.language, self.theme_mode, self)
-        self.about_dialog.exec()
+    def _show_preferences(self, section_name: str = "general") -> None:
+        if self.preferences_dialog is None:
+            self.preferences_dialog = PreferencesDialog(self, section_name)
+            self.preferences_dialog.languageChanged.connect(self._set_language)
+            self.preferences_dialog.appearanceChanged.connect(self._set_appearance)
+            self.preferences_dialog.rememberDestinationChanged.connect(
+                self._set_remember_destination
+            )
+            self.preferences_dialog.qualityChanged.connect(self._set_default_quality)
+        self.preferences_dialog.update_language(self.language)
+        self.preferences_dialog.set_theme(self.theme_mode, self.appearance_mode)
+        self.preferences_dialog.show_section(section_name)
+        self.preferences_dialog.exec()
+
+    @Slot(bool)
+    def _set_remember_destination(self, enabled: bool) -> None:
+        self.remember_destination = enabled
+        self.preferences.setValue("remember_destination", enabled)
+        if enabled and self.destination is not None:
+            self.preferences.setValue("destination", os.fspath(self.destination))
+        elif not enabled:
+            self.preferences.remove("destination")
+        self.preference_sync_timer.start()
+
+    @Slot(int)
+    def _set_default_quality(self, value: int) -> None:
+        self.quality_value = min(100, max(1, value))
+        self.preferences.setValue("jpeg_quality", self.quality_value)
+        self.preference_sync_timer.start()
+        if self.formats.currentData() in {None, "JPEG"}:
+            self.quality.setValue(self.quality_value)
+
+    @Slot(int)
+    def _persist_quality(self, value: int) -> None:
+        if self.formats.currentData() != "JPEG":
+            return
+        self.quality_value = min(100, max(1, value))
+        self.preferences.setValue("jpeg_quality", self.quality_value)
+        if self.preferences_dialog is not None:
+            spin = self.preferences_dialog.default_quality
+            blocked = spin.blockSignals(True)
+            spin.setValue(self.quality_value)
+            spin.blockSignals(blocked)
+        self.preference_sync_timer.start()
 
     @staticmethod
     def _open_path(path: Path | None) -> None:
@@ -1311,6 +1860,9 @@ class MainWindow(QMainWindow):
     def set_destination(self, path: Path) -> None:
         self.destination = path
         self.destination_text.set_path(path)
+        if self.remember_destination:
+            self.preferences.setValue("destination", os.fspath(path))
+            self.preference_sync_timer.start()
         self._update_controls()
 
     @Slot()
@@ -1371,6 +1923,9 @@ class MainWindow(QMainWindow):
         self._refresh_targets()
 
     def _reset_rows(self, clear_selection: bool = True) -> None:
+        self.elapsed_timer.stop()
+        self.batch_started_at = None
+        self.batch_elapsed_seconds = None
         self.feedback = None
         self.results.clear()
         self.batch_done = self.batch_cancelled = False
@@ -1421,6 +1976,9 @@ class MainWindow(QMainWindow):
         self.job = ConversionJob(
             tuple(self.sources), self.destination, settings, self.probes.copy()
         )
+        self.batch_started_at = time.monotonic()
+        self.batch_elapsed_seconds = None
+        self.elapsed_timer.start()
         self.job.result.connect(self._on_result)
         self._launch_job()
 
@@ -1444,8 +2002,13 @@ class MainWindow(QMainWindow):
     @Slot()
     def _job_finished(self) -> None:
         job = self.job
+        if job is not None:
+            job.wait()
         self.job = None
         if isinstance(job, ConversionJob):
+            if self.batch_started_at is not None:
+                self.batch_elapsed_seconds = max(0.0, time.monotonic() - self.batch_started_at)
+            self.elapsed_timer.stop()
             self.batch_done = True
             self.batch_cancelled = job.cancelled.is_set()
             if self.batch_cancelled:
@@ -1576,9 +2139,8 @@ class MainWindow(QMainWindow):
             sizes = [self.probes[source].size for source in self.sources]
             total = sum(size or 0 for size in sizes)
             size_text = self._size(total) if all(size is not None for size in sizes) else "—"
-            self.queue_count.setText(
-                self.t("queue_summary", count=len(self.sources), size=size_text)
-            )
+            summary_key = "queue_summary_one" if len(self.sources) == 1 else "queue_summary_many"
+            self.queue_count.setText(self.t(summary_key, count=len(self.sources), size=size_text))
         else:
             self.queue_count.setText(self.t("ready", count=0))
         self._update_progress()
@@ -1589,7 +2151,8 @@ class MainWindow(QMainWindow):
         total = len(self.batch_sources or self._chosen_sources())
         self.progress.setRange(0, max(1, total))
         self.progress.setValue(done)
-        self.progress.setAccessibleName(self.t("processed", done=done, total=total))
+        count_key = "progress_count_one" if total == 1 else "progress_count_many"
+        self.progress.setAccessibleName(self.t(count_key, done=done, total=total))
         self.progress.setVisible(isinstance(self.job, ConversionJob))
         self.size_summary.clear()
         self.size_summary.hide()
@@ -1599,8 +2162,12 @@ class MainWindow(QMainWindow):
         elif isinstance(self.job, ScanJob):
             status = self.t("scan")
         elif isinstance(self.job, ConversionJob):
-            key = "cancelling" if self.job.cancelled.is_set() else "processed"
-            status = self.t(key, done=done, total=total)
+            elapsed = self._elapsed_text(time.monotonic() - self.batch_started_at)
+            prefix = (
+                "progress_cancelling_elapsed" if self.job.cancelled.is_set() else "progress_elapsed"
+            )
+            key = f"{prefix}_{'one' if total == 1 else 'many'}"
+            status = self.t(key, done=done, total=total, elapsed=elapsed)
         elif self.batch_done:
             summary = Summary.from_results(self.results.values())
             status = self.t(
@@ -1610,24 +2177,48 @@ class MainWindow(QMainWindow):
                 cancelled=total - done if self.batch_cancelled else 0,
             )
             if summary.converted:
-                self.size_summary.setText(self._format_summary(summary))
+                elapsed = self._elapsed_text(self.batch_elapsed_seconds or 0.0)
+                self.size_summary.setText(self._format_summary(summary, elapsed))
+                self.size_summary.show()
+            else:
+                elapsed = self._elapsed_text(self.batch_elapsed_seconds or 0.0)
+                self.size_summary.setText(self.t("elapsed_only", elapsed=elapsed))
                 self.size_summary.show()
         else:
             status = self.t("idle")
+            if self.sources:
+                sizes = [self.probes[source].size for source in self.sources]
+                original = self._size(sum(size or 0 for size in sizes))
+                self.size_summary.setText(self.t("size_estimate_unavailable", original=original))
+                self.size_summary.show()
         self.status.setText(status)
         self.status.setAccessibleName(status)
 
-    def _format_summary(self, summary: Summary) -> str:
+    @staticmethod
+    def _elapsed_text(seconds: float) -> str:
+        whole = max(0, int(seconds))
+        hours, remainder = divmod(whole, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+    def _format_summary(self, summary: Summary, elapsed: str | None = None) -> str:
         sizes = self.t(
-            "size_summary",
+            "size_summary_elapsed" if elapsed is not None else "size_summary",
             original=self._size(summary.original_bytes),
             output=self._size(summary.output_bytes),
+            elapsed=elapsed,
         )
         delta = summary.original_bytes - summary.output_bytes
         if not delta:
             return f"{sizes}   /   {self.t('size_same')}"
-        percent = self.locale.toString(100 * abs(delta) / summary.original_bytes, "f", 1)
-        change = self.t(
-            "saved" if delta > 0 else "larger", size=self._size(abs(delta)), percent=percent
+        percent = (
+            self.locale.toString(100 * abs(delta) / summary.original_bytes, "f", 1)
+            if summary.original_bytes
+            else None
+        )
+        change = (
+            self.t("saved" if delta > 0 else "larger", size=self._size(abs(delta)), percent=percent)
+            if percent is not None
+            else self.t("size_delta", size=self._size(abs(delta)))
         )
         return f"{sizes}   /   {change}"

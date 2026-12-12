@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from threading import Event
 
 from PIL import Image
+from PySide6.QtCore import QEvent
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
@@ -79,5 +80,10 @@ def main() -> int:
     window.show()
     if sys.argv[1:] == ["--smoke-test"]:
         app.processEvents()
-        return _smoke_test(window)
+        result = _smoke_test(window)
+        window.close()
+        window.deleteLater()
+        app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        app.processEvents()
+        return result
     return app.exec()

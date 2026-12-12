@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QApplication
 
 SPACING = {"xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 20, "2xl": 24, "3xl": 32}
 RADII = {"small": 4, "control": 7, "drop": 10, "panel": 10, "progress": 3}
-TYPE_SIZE = {"body": 10, "title": 20, "workspace": 23, "section": 14}
+TYPE_SIZE = {"body": 10, "title": 20, "section": 14}
 
 THEMES = {
     "dark": {
@@ -60,12 +60,10 @@ def _stylesheet(colors: dict[str, str]) -> str:
 QWidget#workspace {{ background: {colors["canvas"]}; color: {colors["text"]}; }}
 QLabel {{ color: {colors["text"]}; }}
 QLabel#title {{ font-size: {TYPE_SIZE["title"]}px; font-weight: 650; }}
-QLabel#workspaceTitle {{ font-size: {TYPE_SIZE["workspace"]}px; font-weight: 650; }}
 QLabel[heading="true"] {{ font-size: {TYPE_SIZE["section"]}px; font-weight: 650; }}
 QLabel[muted="true"] {{ color: {colors["muted"]}; }}
 QLabel#privacy {{ color: {colors["success"]}; }}
-QLabel#emptyHint, QLabel#supportedTypes {{ color: {colors["muted"]}; }}
-QLabel#optionalDependencies {{ color: {colors["muted"]}; font-size: 9pt; }}
+QLabel#emptyHint {{ color: {colors["muted"]}; }}
 QLabel#notice {{
     color: {colors["muted"]}; background: {colors["warning_bg"]};
     border-left: 3px solid {colors["warning"]}; border-radius: {RADII["small"]}px;
@@ -118,6 +116,29 @@ QComboBox QAbstractItemView {{
     selection-color: {colors["text"]}; outline: 0; padding: 4px;
 }}
 QComboBox QAbstractItemView::item {{ min-height: 32px; padding: 5px 8px; }}
+QFrame#formatPopup {{ background: {colors["surface"]}; border: 1px solid {colors["border"]};
+    border-radius: {RADII["control"]}px; }}
+QLineEdit#formatPopupSearch {{ min-height: 30px; }}
+QToolButton#formatSearchClear {{ color: {colors["muted"]}; background: transparent;
+    border: 0; min-height: 28px; min-width: 28px; padding: 2px; }}
+QToolButton#formatSearchClear:hover {{ color: {colors["text"]};
+    background: {colors["hover"]}; border-radius: {RADII["small"]}px; }}
+QListWidget#formatPopupList {{ background: transparent; border: 0; outline: 0; padding: 2px; }}
+QListWidget#formatPopupList::item {{ min-height: 32px; padding: 4px 8px;
+    border-radius: {RADII["small"]}px; }}
+QListWidget#formatPopupList::item:hover {{ background: {colors["hover"]}; }}
+QListWidget#formatPopupList::item:selected {{ background: {colors["selected"]};
+    color: {colors["text"]}; }}
+QTabWidget::pane {{ border: 1px solid {colors["border"]}; border-radius: {RADII["control"]}px;
+    top: -1px; }}
+QTabBar::tab {{ color: {colors["muted"]}; background: transparent; padding: 8px 12px;
+    border: 0; border-bottom: 2px solid transparent; }}
+QTabBar::tab:selected {{ color: {colors["text"]}; border-bottom-color: {colors["accent"]}; }}
+QTabBar::tab:hover:!selected {{ color: {colors["text"]}; background: {colors["hover"]}; }}
+QGroupBox {{ border: 1px solid {colors["border"]}; border-radius: {RADII["control"]}px;
+    margin-top: 10px; padding: 10px 12px 12px; font-weight: 600; }}
+QGroupBox::title {{ subcontrol-origin: margin; left: 10px; padding: 0 5px;
+    color: {colors["muted"]}; }}
 QSpinBox::up-button, QSpinBox::down-button {{
     background: {colors["raised"]}; border: 0; width: 18px; subcontrol-origin: border;
 }}
@@ -137,18 +158,24 @@ QPushButton#convert {{ min-width: 160px; }}
 QPushButton#primary:disabled, QPushButton#convert:disabled {{
     color: {colors["muted"]}; background: {colors["raised"]}; border: 1px solid {colors["border"]};
 }}
-QToolButton#toolbarPrimary, QToolButton#toolbarSecondary, QToolButton#settingsButton {{
+QToolButton#toolbarPrimary, QToolButton#toolbarSecondary, QToolButton#toolbarDanger,
+QToolButton#settingsButton {{
     background: {colors["raised"]}; border: 1px solid {colors["border"]};
     border-radius: {RADII["control"]}px; padding: 5px 9px; min-height: 30px;
 }}
 QToolButton#toolbarPrimary {{ background: {colors["selected"]}; border-color: {colors["accent"]};
     color: {colors["text"]}; }}
+QToolButton#toolbarDanger {{ color: {colors["danger"]}; }}
 QToolButton#toolbarPrimary:hover, QToolButton#toolbarSecondary:hover,
 QToolButton#settingsButton:hover {{
     background: {colors["hover"]}; border-color: {colors["border_strong"]};
 }}
 QToolButton#toolbarDanger:hover {{ color: {colors["danger"]}; background: {colors["danger_bg"]};
     border-color: {colors["danger"]}; }}
+QToolButton#linkButton {{ color: {colors["accent"]}; background: transparent; border: 0;
+    padding: 4px 8px; min-height: 26px; }}
+QToolButton#linkButton:hover {{ color: {colors["text"]}; background: {colors["hover"]};
+    border-radius: {RADII["small"]}px; }}
 QPushButton#qualityPreset {{ min-height: 25px; padding: 4px 7px; font-size: 9pt; }}
 QPushButton#qualityPreset:checked {{ color: {colors["accent_text"]}; background: {colors["accent"]};
     border-color: {colors["accent"]}; }}

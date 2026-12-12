@@ -3,23 +3,22 @@
 EN = {
     "selection_only": "Convert selected rows only",
     "tagline": "Transform files. Stay local.",
-    "workspace_title": "Prepare a conversion",
-    "workspace_hint": "Choose a compatible output for your files.",
-    "empty_title": "Bring files into your workspace",
-    "empty_hint": (
-        "Choose files or folders, or drop them here. Compatible outputs appear after import."
-    ),
-    "supported_types": "Images · PDF · documents · spreadsheets · presentations · audio · video",
-    "optional_dependencies": (
-        "Audio and video conversion needs local FFmpeg. HEIF and JXL need optional codecs."
-    ),
-    "queue_summary": "{count} files ready · {size} total",
+    "empty_title": "Drop your files here",
+    "empty_hint": "or choose files from your computer.",
+    "supported_formats": "Supported formats",
+    "queue_summary_one": "1 file ready · {size} total",
+    "queue_summary_many": "{count} files ready · {size} total",
     "output_settings": "Output",
-    "output_hint": "One compatible format for this selection",
+    "output_hint": "Choose a format compatible with this selection.",
     "output_unavailable": "No compatible formats for this selection",
     "advanced": "Advanced options",
     "advanced_hide": "Hide advanced options",
     "settings_menu": "Settings",
+    "settings_general": "General",
+    "settings_appearance": "Appearance",
+    "settings_conversion": "Conversion",
+    "settings_components": "Formats & components",
+    "components_dependencies": "Optional components",
     "theme_dark": "Dark theme",
     "theme_light": "Light theme",
     "theme_system": "Use system appearance",
@@ -28,21 +27,54 @@ EN = {
     "about": "About LocalConvert",
     "about_description": "Batch file conversion for your desktop.",
     "about_privacy": (
-        "Files are processed on this device. LocalConvert does not upload files or use telemetry."
+        "Files stay on this device. The app works offline, without uploads or telemetry."
     ),
     "about_license": "MIT License",
     "about_github": "Open the LocalConvert GitHub repository",
-    "about_text": (
-        "LocalConvert converts files on this device. Files are not uploaded and the app has "
-        "no telemetry."
+    "about_open_source": "Free and open-source software",
+    "about_developer": "Developer: Rodrigo Oliveira",
+    "about_notices": "Third-party notices",
+    "close": "Close",
+    "remember_destination": "Remember the last output folder on this device",
+    "remember_destination_tip": (
+        "The saved local path stays in your user settings. It is never uploaded."
+    ),
+    "default_quality": "Default JPEG quality",
+    "quality_persistence_tip": "Used for new sessions. Other formats keep their encoder settings.",
+    "popular_formats": "Popular formats",
+    "other_formats": "Other formats",
+    "no_formats_found": "No formats found",
+    "supported_image_inputs": "Image inputs",
+    "supported_image_outputs": "Image outputs",
+    "supported_documents": "Documents, slides & spreadsheets",
+    "supported_media": "Audio & video",
+    "component_available": "Available",
+    "component_missing": "Not available",
+    "component_ffmpeg_found": "FFmpeg and FFprobe found locally: {path}",
+    "component_ffmpeg_missing": "FFmpeg and FFprobe were not found locally.",
+    "component_media_note": (
+        "Encoder availability depends on the local FFmpeg build and is checked for each file."
+    ),
+    "component_heif": "HEIC / HEIF · input: {input}; output: {output}",
+    "component_jxl": "JPEG XL · input: {input}; output: {output}",
+    "component_image_inputs": "{label}: {formats}",
+    "component_image_outputs": "Image output formats: {formats}",
+    "component_office_outputs": "Document, presentation and spreadsheet outputs: {formats}",
+    "component_media_outputs": (
+        "Audio/video formats are available only when matching local encoders are installed."
+    ),
+    "component_note": (
+        "Available destinations still depend on the selected files. "
+        "No components are downloaded automatically."
     ),
     "open_output": "Open converted file",
     "open_destination": "Open destination folder",
     "category": "Category",
-    "category_placeholder": "After import",
+    "category_placeholder": "Import files",
     "format_placeholder": "Choose a format",
     "format_import_hint": "After import",
-    "search_formats": "Search formats",
+    "search_formats": "Search formats…",
+    "clear_search": "Clear search",
     "expand_options": "Expand options",
     "jpeg_format": "JPG / JPEG",
     "optional_media": "Requires local FFmpeg and FFprobe",
@@ -102,7 +134,7 @@ EN = {
     "add_files": "Add files",
     "add_folder": "Add folder",
     "remove": "Remove selected",
-    "clear": "Clear",
+    "clear": "Clear queue",
     "drop": "Drop files or folders here",
     "drop_hint": "or click to select files",
     "name": "File",
@@ -123,7 +155,7 @@ EN = {
     "scan_error": "Unable to access: {paths}",
     "scan_empty": "No new files in the selection.",
     "unexpected": "The job stopped after an unexpected error.",
-    "ready": "{count} in queue",
+    "ready": "No files",
     "select_all_types": "All files",
     "images": "Images",
     "files_filter": "Supported files",
@@ -136,17 +168,31 @@ EN = {
     "converted_notice": "Converted with notes",
     "convert": "Convert batch",
     "cancel": "Cancel",
-    "processed": "{done} of {total} processed",
+    "progress_elapsed_one": "{done} of {total} file processed · elapsed {elapsed}",
+    "progress_elapsed_many": "{done} of {total} files processed · elapsed {elapsed}",
+    "progress_cancelling_elapsed_one": (
+        "Cancelling after the current file · {done} of {total} file · elapsed {elapsed}"
+    ),
+    "progress_cancelling_elapsed_many": (
+        "Cancelling after the current file · {done} of {total} files · elapsed {elapsed}"
+    ),
+    "progress_count_one": "{done} of {total} file processed",
+    "progress_count_many": "{done} of {total} files processed",
+    "size_estimate_unavailable": (
+        "Original {original} · output estimate unavailable until conversion."
+    ),
+    "elapsed_only": "Elapsed {elapsed} · no files converted.",
     "idle": "Waiting for a batch",
     "report": "Converted {converted}  /  Failed {failed}  /  Cancelled {cancelled}",
     "saved": "{size} saved ({percent}%)",
     "larger": "Output grew by {size} ({percent}%)",
     "size_same": "Same total size",
     "size_summary": "{original} → {output}",
-    "general": "Outputs omit source metadata and keep only the first page or frame.",
-    "geo": "Georeferencing and embedded color profiles are discarded.",
-    "jpeg": "JPEG uses lossy compression and replaces transparency with white. "
-    "Keep the originals for preservation.",
+    "size_summary_elapsed": "{original} → {output} · {elapsed}",
+    "size_delta": "Difference: {size}",
+    "general": "Metadata omitted; only the first page/frame is converted.",
+    "geo": "Georeferencing and color profiles discarded.",
+    "jpeg": "Lossy JPEG; transparency becomes white. Keep originals.",
     "bmp": "BMP replaces transparency with white.",
     "webp": "Lossy WebP can reduce image quality.",
     "resize_notice": "Resizing discards pixel detail.",
@@ -178,24 +224,22 @@ EN = {
 PT = {
     "selection_only": "Converter só a seleção",
     "tagline": "Transforme arquivos. Mantenha tudo local.",
-    "workspace_title": "Prepare uma conversão",
-    "workspace_hint": "Escolha uma saída compatível para seus arquivos.",
-    "empty_title": "Adicione arquivos ao espaço de trabalho",
-    "empty_hint": (
-        "Escolha arquivos ou pastas, ou solte-os aqui. "
-        "As saídas compatíveis aparecem após a importação."
-    ),
-    "supported_types": "Imagens · PDF · documentos · planilhas · apresentações · áudio · vídeo",
-    "optional_dependencies": (
-        "Conversões de áudio e vídeo exigem FFmpeg local. HEIF e JXL exigem codecs opcionais."
-    ),
-    "queue_summary": "{count} arquivos prontos · {size} no total",
+    "empty_title": "Arraste seus arquivos aqui",
+    "empty_hint": "ou selecione arquivos do seu computador.",
+    "supported_formats": "Formatos suportados",
+    "queue_summary_one": "1 arquivo pronto · {size} no total",
+    "queue_summary_many": "{count} arquivos prontos · {size} no total",
     "output_settings": "Saída",
-    "output_hint": "Um formato compatível para esta seleção",
+    "output_hint": "Escolha uma saída compatível com esta seleção.",
     "output_unavailable": "Nenhum formato compatível para esta seleção",
     "advanced": "Opções avançadas",
     "advanced_hide": "Ocultar opções avançadas",
     "settings_menu": "Configurações",
+    "settings_general": "Geral",
+    "settings_appearance": "Aparência",
+    "settings_conversion": "Conversão",
+    "settings_components": "Formatos e componentes",
+    "components_dependencies": "Componentes opcionais",
     "theme_dark": "Tema escuro",
     "theme_light": "Tema claro",
     "theme_system": "Usar aparência do sistema",
@@ -204,22 +248,57 @@ PT = {
     "about": "Sobre o LocalConvert",
     "about_description": "Conversão de arquivos em lote para seu computador.",
     "about_privacy": (
-        "Os arquivos são processados neste dispositivo. "
-        "O LocalConvert não envia arquivos nem usa telemetria."
+        "Os arquivos ficam neste dispositivo. O app funciona offline, sem envios ou telemetria."
     ),
     "about_license": "Licença MIT",
     "about_github": "Abrir o repositório do LocalConvert no GitHub",
-    "about_text": (
-        "O LocalConvert converte arquivos neste dispositivo. Os arquivos não são enviados e o "
-        "aplicativo não tem telemetria."
+    "about_open_source": "Software gratuito e de código aberto",
+    "about_developer": "Desenvolvedor: Rodrigo Oliveira",
+    "about_notices": "Avisos de terceiros",
+    "close": "Fechar",
+    "remember_destination": "Lembrar a última pasta de saída neste dispositivo",
+    "remember_destination_tip": (
+        "O caminho local fica nas preferências do usuário. Ele nunca é enviado."
+    ),
+    "default_quality": "Qualidade JPEG padrão",
+    "quality_persistence_tip": (
+        "Usada em novas sessões. Outros formatos mantêm suas configurações de encoder."
+    ),
+    "popular_formats": "Formatos populares",
+    "other_formats": "Outros formatos",
+    "no_formats_found": "Nenhum formato encontrado",
+    "supported_image_inputs": "Entradas de imagem",
+    "supported_image_outputs": "Saídas de imagem",
+    "supported_documents": "Documentos, apresentações e planilhas",
+    "supported_media": "Áudio e vídeo",
+    "component_available": "Disponível",
+    "component_missing": "Indisponível",
+    "component_ffmpeg_found": "FFmpeg e FFprobe encontrados localmente: {path}",
+    "component_ffmpeg_missing": "FFmpeg e FFprobe não foram encontrados localmente.",
+    "component_media_note": (
+        "A disponibilidade dos encoders depende da compilação local do FFmpeg "
+        "e é verificada por arquivo."
+    ),
+    "component_heif": "HEIC / HEIF · entrada: {input}; saída: {output}",
+    "component_jxl": "JPEG XL · entrada: {input}; saída: {output}",
+    "component_image_inputs": "{label}: {formats}",
+    "component_image_outputs": "Formatos de saída de imagem: {formats}",
+    "component_office_outputs": "Saídas de documentos, apresentações e planilhas: {formats}",
+    "component_media_outputs": (
+        "Formatos de áudio/vídeo dependem da disponibilidade dos encoders locais correspondentes."
+    ),
+    "component_note": (
+        "Os destinos também dependem dos arquivos selecionados. "
+        "Nenhum componente é baixado automaticamente."
     ),
     "open_output": "Abrir arquivo convertido",
     "open_destination": "Abrir pasta de destino",
     "category": "Categoria",
-    "category_placeholder": "Após importar",
+    "category_placeholder": "Importe arquivos",
     "format_placeholder": "Escolha um formato",
     "format_import_hint": "Após importar",
-    "search_formats": "Buscar formatos",
+    "search_formats": "Buscar formatos…",
+    "clear_search": "Limpar busca",
     "expand_options": "Expandir opções",
     "jpeg_format": "JPG / JPEG",
     "optional_media": "Exige FFmpeg e FFprobe locais",
@@ -283,7 +362,7 @@ PT = {
     "add_files": "Adicionar arquivos",
     "add_folder": "Adicionar pasta",
     "remove": "Remover seleção",
-    "clear": "Limpar",
+    "clear": "Limpar fila",
     "drop": "Solte arquivos ou pastas aqui",
     "drop_hint": "ou clique para selecionar arquivos",
     "name": "Arquivo",
@@ -304,7 +383,7 @@ PT = {
     "scan_error": "Não foi possível acessar: {paths}",
     "scan_empty": "Nenhum arquivo novo na seleção.",
     "unexpected": "A operação parou após um erro inesperado.",
-    "ready": "{count} na fila",
+    "ready": "Nenhum arquivo",
     "select_all_types": "Todos os arquivos",
     "images": "Imagens",
     "files_filter": "Arquivos compatíveis",
@@ -317,17 +396,31 @@ PT = {
     "converted_notice": "Convertido com avisos",
     "convert": "Converter lote",
     "cancel": "Cancelar",
-    "processed": "{done} de {total} processados",
+    "progress_elapsed_one": "{done} de {total} arquivo processado · tempo decorrido {elapsed}",
+    "progress_elapsed_many": "{done} de {total} arquivos processados · tempo decorrido {elapsed}",
+    "progress_cancelling_elapsed_one": (
+        "Cancelando após o arquivo atual · {done} de {total} arquivo · tempo decorrido {elapsed}"
+    ),
+    "progress_cancelling_elapsed_many": (
+        "Cancelando após o arquivo atual · {done} de {total} arquivos · tempo decorrido {elapsed}"
+    ),
+    "progress_count_one": "{done} de {total} arquivo processado",
+    "progress_count_many": "{done} de {total} arquivos processados",
+    "size_estimate_unavailable": (
+        "Original {original} · estimativa de saída indisponível até a conversão."
+    ),
+    "elapsed_only": "Tempo decorrido {elapsed} · nenhum arquivo convertido.",
     "idle": "Aguardando conversão",
     "report": "Convertidos {converted}  /  Falhas {failed}  /  Cancelados {cancelled}",
     "saved": "{size} de economia ({percent}%)",
     "larger": "A saída cresceu {size} ({percent}%)",
     "size_same": "Mesmo tamanho total",
     "size_summary": "{original} → {output}",
-    "general": "A saída descarta metadados e mantém apenas a primeira página ou quadro.",
-    "geo": "O georreferenciamento e os perfis de cor incorporados são descartados.",
-    "jpeg": "JPEG usa compressão com perdas e substitui a transparência por branco. "
-    "Guarde os originais para preservação.",
+    "size_summary_elapsed": "{original} → {output} · {elapsed}",
+    "size_delta": "Diferença: {size}",
+    "general": "Metadados omitidos; só a primeira página/quadro é convertida.",
+    "geo": "Georreferenciamento e perfis de cor descartados.",
+    "jpeg": "JPEG com perdas; transparência branca. Preserve os originais.",
     "bmp": "BMP substitui a transparência por branco.",
     "webp": "WebP com perdas pode reduzir a qualidade da imagem.",
     "resize_notice": "O redimensionamento elimina detalhes dos pixels.",
