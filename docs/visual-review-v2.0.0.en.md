@@ -68,5 +68,19 @@ prior builds. The ZIP is named `LocalConvert-2.0.0-Windows-x64.zip`; its
 SHA-256 is
 `facf1d1594267ed5545c3bc3347374c84bbaa850cabc153f90e7d440c5823d92`.
 
-GitHub Actions results, the stable release, and download-link checks will be
-recorded here after the authorized remote gates run.
+Pull request [#2](https://github.com/oliverzxr/local-convert/pull/2) passed
+all five jobs in
+[GitHub Actions run 9](https://github.com/oliverzxr/local-convert/actions/runs/49008838070):
+Windows/Python 3.12 and 3.14, Linux/Python 3.12 and 3.14, and the portable
+Windows build/smoke test.
+
+The first branch run exposed four tests that assumed Portuguese without
+setting the language; the runners started in English. The fixture now stores
+`pt_BR` without changing the product's system-language behavior, and the
+matrix passed. One Windows/Python 3.14 job also returned exit code 1 once
+after Pytest reported 118 passed and 17 skipped, with no test failure or
+traceback; its retry and the equivalent pull request job returned code 0.
+That event is recorded as transient and was not reproduced.
+
+The final release result and download-link checks will be recorded after the
+authorized publication.
