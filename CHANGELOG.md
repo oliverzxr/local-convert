@@ -1,5 +1,31 @@
 # Histórico de versões / Changelog
 
+## [2.0.0-rc.1] — candidata local para homologação / local review candidate
+
+### Português
+
+- Refina o tema claro com superfícies neutras mais diferenciadas, mantém a
+  barra de título nativa do Windows e ajusta a composição central da aba Sobre.
+- Troca o link genérico por ações com ícones para o repositório, a licença MIT
+  local e as licenças de terceiros; indica visualmente a disponibilidade de
+  FFmpeg/FFprobe, HEIC/HEIF e JPEG XL.
+- Ajusta larguras da fila para manter a coluna de estado visível sem rolagem
+  horizontal e combina os avisos de metadados, perfil de cor e georreferenciamento.
+- Adiciona regressões para esses pontos. Candidata local, ainda não estável ou
+  publicada; consulte o relatório de homologação RC1.
+
+### English
+
+- Refines the light theme with more distinct neutral surfaces, preserves the
+  native Windows title bar, and centers the About composition.
+- Replaces the generic link with icon buttons for the repository, local MIT
+  license, and third-party licenses; adds clear status indicators for
+  FFmpeg/FFprobe, HEIC/HEIF, and JPEG XL availability.
+- Adjusts queue column widths to keep status visible without horizontal
+  scrolling and combines metadata, color-profile, and georeferencing notices.
+- Adds regression coverage for these items. This is a local candidate, not a
+  stable or published release; see the RC1 review report.
+
 ## [2.0.0.dev9] — em desenvolvimento / in development
 
 ### Português

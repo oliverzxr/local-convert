@@ -8,10 +8,11 @@ visual. Esta prévia não é uma versão publicada ou estável.
 
 | Token | Escuro | Claro | Uso |
 | --- | --- | --- | --- |
-| `canvas` | `#101012` | `#F5F5F7` | Fundo da janela |
-| `surface` | `#1D1D21` | `#FFFFFF` | Painel de trabalho |
-| `raised` | `#25252A` | `#F0EFF4` | Controles e hover |
-| `border` | `#303036` | `#D8D7DF` | Divisores e contornos |
+| `canvas` | `#101012` | `#E8E8EE` | Fundo da janela |
+| `surface` | `#1D1D21` | `#F4F4F7` | Painel de trabalho |
+| `raised` | `#25252A` | `#E2E2E9` | Controles e hover |
+| `input` | `#16161A` | `#E8E8EF` | Campos de entrada |
+| `border` | `#303036` | `#D2D2DD` | Divisores e contornos |
 | `text` | `#F4F4F5` | `#19191E` | Texto principal |
 | `muted` | `#A4A3AE` | `#62616B` | Texto auxiliar e rótulos |
 | `accent` | `#A99AF8` | `#6556C8` | Ação primária, foco e marca |
@@ -25,8 +26,8 @@ manter contraste. O tema escuro é o padrão visual; o claro usa superfícies
 neutras e bordas discretas em vez de inverter somente o fundo.
 
 As cores ficam em `THEMES`, organizadas por tema e intenção (`canvas`, `surface`,
-`text`, `muted`, estados e assim por diante); componentes não definem cores
-isoladas.
+`input`, `text`, `muted`, estados e assim por diante); componentes não definem
+cores isoladas.
 
 ## Tipografia
 
@@ -92,7 +93,8 @@ formatos preservam os parâmetros próprios de seus encoders.
   por multiplicadores; uma amostragem confiável exigiria outra camada de cálculo
   e validação por rota.
 - A janela de preferências inclui Sobre com logo, versão do pacote, privacidade,
-  desenvolvedor, licença, GitHub e avisos de terceiros.
+  desenvolvedor, link para o perfil pessoal, botões para o repositório e a
+  licença MIT local, além do visualizador de licenças de terceiros.
 - Temas: tokens semânticos são aplicados por QPalette/QSS; interações preservam
   foco perceptível nos dois temas.
 

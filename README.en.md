@@ -21,9 +21,9 @@
   <a href="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
 
-> **v2.0 in development:** the redesigned interface is being validated on this branch and is not a stable release. Version 1.1.0 remains the latest published release.
+> **Local v2.0.0-rc.1 candidate:** ready for review, but not stable or published. Version 1.1.0 remains the latest public release.
 
-![LocalConvert v2.0 workspace in English with synthetic files](docs/screenshots/v2.0-r4-final-queue-light-en.png)
+![LocalConvert v2.0 workspace in English with synthetic files](docs/screenshots/v2.0-rc1-queue-light-en.png)
 
 LocalConvert is an open-source desktop app for batch conversion of images,
 PDFs, documents, spreadsheets, presentations, audio and video. It grew out of
@@ -46,9 +46,9 @@ synthetic files.
 
 ## Visual evolution in v2.0
 
-| v1.1.0 | v2.0 in development |
+| v1.1.0 | v2.0.0-rc.1 local candidate |
 | --- | --- |
-| ![Version 1.1.0 before the redesign](docs/screenshots/v1.1.0-before.png) | ![Version 2.0 under development](docs/screenshots/v2.0-r4-final-queue-dark-pt.png) |
+| ![Version 1.1.0 before the redesign](docs/screenshots/v1.1.0-before.png) | ![Version 2.0 candidate](docs/screenshots/v2.0-rc1-queue-dark-pt.png) |
 
 The queue has more room, output settings respond to the selected files, and the
 Transform mark appears in the app window. Search now lives in the format popup
@@ -82,7 +82,7 @@ uv run --no-sync --offline python -m localconvert
 
 The portable Windows package includes the executable and DLLs. Extract the
 entire folder; Python and administrator privileges are not required. The
-binary is unsigned. [Download portable Windows x64 v1.1.0](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256). Version 2.0 on this branch is not published.
+binary is unsigned. [Download portable Windows x64 v1.1.0](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256). The v2.0.0-rc.1 review package is local and has not been published.
 
 - [Formats and conversion routes](docs/compatibility.en.md)
 - [Limitations and security](docs/limitations.en.md)
@@ -91,6 +91,7 @@ binary is unsigned. [Download portable Windows x64 v1.1.0](https://github.com/ol
 - [Release history](CHANGELOG.md)
 - [Roadmap](ROADMAP.md)
 - [v2.0 prototyping and visual review](docs/visual-review-v2.md)
+- [v2.0.0-rc.1 candidate review](docs/visual-review-v2-rc1.en.md)
 - [README in Portuguese](README.md)
 
 ## License

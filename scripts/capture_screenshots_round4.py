@@ -21,6 +21,7 @@ from localconvert.window import MainWindow, PreferencesDialog, ThirdPartyLicense
 
 ROOT = Path(__file__).resolve().parents[1]
 SCREENSHOTS = ROOT / "docs" / "screenshots"
+SCREENSHOT_PREFIX = os.environ.get("LOCALCONVERT_SCREENSHOT_PREFIX", "v2.0-r4-final")
 
 
 def synthetic_images(folder: Path) -> list[Path]:
@@ -110,7 +111,7 @@ def main() -> None:
                 window.resize(1366, 768)
                 window.show()
                 app.processEvents()
-                stem = f"v2.0-r4-final-{{state}}-{mode}-{suffix}.png"
+                stem = f"{SCREENSHOT_PREFIX}-{{state}}-{mode}-{suffix}.png"
                 save(window, stem.format(state="empty"))
 
                 folder = temporary_root / f"{mode}-{suffix}"
@@ -125,12 +126,12 @@ def main() -> None:
                 save(window, stem.format(state="queue"))
                 window.formats.showPopup()
                 app.processEvents()
-                groups_path = SCREENSHOTS / f"v2.0-r4-final-search-groups-{mode}-{suffix}.png"
+                groups_path = SCREENSHOTS / f"{SCREENSHOT_PREFIX}-search-groups-{mode}-{suffix}.png"
                 if not window.formats.search_popup.grab().save(str(groups_path), "PNG"):
                     raise SystemExit(f"Could not capture format groups: {groups_path}")
                 window.formats.search_edit.setText("no-such-format")
                 app.processEvents()
-                search_path = SCREENSHOTS / f"v2.0-r4-final-search-empty-{mode}-{suffix}.png"
+                search_path = SCREENSHOTS / f"{SCREENSHOT_PREFIX}-search-empty-{mode}-{suffix}.png"
                 if not window.formats.search_popup.grab().save(str(search_path), "PNG"):
                     raise SystemExit(f"Could not capture format search: {search_path}")
                 window.formats.hidePopup()
@@ -187,7 +188,7 @@ def main() -> None:
                     preferences.show_section(section_name)
                     app.processEvents()
                     path = SCREENSHOTS / (
-                        f"v2.0-r4-final-preferences-{section_name}-{mode}-{suffix}.png"
+                        f"{SCREENSHOT_PREFIX}-preferences-{section_name}-{mode}-{suffix}.png"
                     )
                     if not preferences.grab().save(str(path), "PNG"):
                         raise SystemExit(f"Could not capture preferences: {path}")

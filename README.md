@@ -21,9 +21,9 @@
   <a href="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
 
-> **v2.0 em desenvolvimento:** a nova interface está sendo validada nesta branch e ainda não é uma versão estável. A v1.1.0 continua sendo a última versão publicada.
+> **Candidata local v2.0.0-rc.1:** pronta para homologação, ainda não estável nem publicada. A v1.1.0 continua sendo a última versão pública.
 
-![Área de trabalho do LocalConvert v2.0 em português, com arquivos sintéticos](docs/screenshots/v2.0-r4-final-queue-dark-pt.png)
+![Área de trabalho do LocalConvert v2.0 em português, com arquivos sintéticos](docs/screenshots/v2.0-rc1-queue-dark-pt.png)
 
 O LocalConvert é um aplicativo desktop de código aberto para converter imagens,
 PDFs, documentos, planilhas, apresentações, áudio e vídeo em lote. Ele surgiu
@@ -46,9 +46,9 @@ benchmarks usam arquivos sintéticos.
 
 ## Evolução visual da v2.0
 
-| v1.1.0 | v2.0 em desenvolvimento |
+| v1.1.0 | v2.0.0-rc.1 local |
 | --- | --- |
-| ![Interface 1.1.0 antes do redesign](docs/screenshots/v1.1.0-before.png) | ![Interface 2.0 em desenvolvimento](docs/screenshots/v2.0-r4-final-queue-dark-pt.png) |
+| ![Interface 1.1.0 antes do redesign](docs/screenshots/v1.1.0-before.png) | ![Interface candidata 2.0](docs/screenshots/v2.0-rc1-queue-dark-pt.png) |
 
 A fila ganhou mais espaço, as opções de saída passaram a ser contextuais e a
 marca Transform aparece na janela. A busca fica no popup e preserva a seleção
@@ -82,7 +82,7 @@ uv run --no-sync --offline python -m localconvert
 
 O pacote portátil para Windows inclui o executável e as DLLs. Extraia a pasta
 inteira; não requer Python nem privilégios administrativos. O binário não tem
-assinatura digital. [Baixar ZIP portátil Windows x64 v1.1.0](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256). A v2.0 desta branch ainda não está publicada.
+assinatura digital. [Baixar ZIP portátil Windows x64 v1.1.0](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v1.1.0/LocalConvert-1.1.0-Windows-x64.zip.sha256). O pacote de homologação v2.0.0-rc.1 é local e ainda não foi publicado.
 
 - [Formatos e combinações](docs/compatibilidade.md)
 - [Limitações e segurança](docs/limites.md)
@@ -91,6 +91,7 @@ assinatura digital. [Baixar ZIP portátil Windows x64 v1.1.0](https://github.com
 - [Histórico de versões](CHANGELOG.md)
 - [Roadmap](ROADMAP.md)
 - [Prototipação e revisão visual da v2.0](docs/visual-review-v2.md)
+- [Homologação da candidata v2.0.0-rc.1](docs/visual-review-v2-rc1.md)
 - [Projeto em inglês](README.en.md)
 
 ## Licença
