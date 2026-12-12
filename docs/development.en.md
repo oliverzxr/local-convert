@@ -37,12 +37,24 @@ covers Windows and Linux and validates the extracted Windows ZIP.
 ~~~powershell
 uv sync --locked --group build --no-dev --python 3.14
 uv run --no-sync python scripts/build_windows.py
-.\build\windows-dist-1.1.0\LocalConvert\LocalConvert.exe
+.\build\windows-dist-2.0.0\LocalConvert\LocalConvert.exe
 ~~~
 
-The build produces an executable, portable ZIP and SHA-256 under `dist/`.
-Extract the whole ZIP to keep its DLLs and license notices together. It runs
-without Python or administrator privileges. The executable is unsigned.
+The build uses versioned output and PyInstaller scratch directories:
+`build/windows-dist-<version>` and `build/pyinstaller-<version>`. A rebuild
+cleans only those two paths for the current project version, after verifying
+they resolve within `build/`; it never cleans the preserved v1.1.0 bundle.
+After PyInstaller returns, the script checks the executable, the dark/light
+identity assets and `pypdfium2_raw/version.json` before creating the archive.
+It writes the portable ZIP and SHA-256 under `dist/`. Extract the whole ZIP to
+keep DLLs and license notices together. The app runs without Python or
+administrator privileges. The executable is unsigned.
+
+Regenerate PNG, ICO and prototype exports from the SVG masters:
+
+~~~powershell
+uv run --no-sync python scripts/export_brand.py
+~~~
 
 ## Benchmark method and results
 

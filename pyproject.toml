@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "localconvert"
-version = "1.1.0"
+version = "2.0.0"
 description = "Conversão de arquivos em lote, offline e privada."
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
@@ -43,7 +43,7 @@ build-constraint-dependencies = ["cffi==2.1.1", "pkgconfig==1.6.0", "setuptools=
 where = ["src"]
 
 [tool.setuptools.package-data]
-localconvert = ["assets/*.svg", "assets/*.png", "assets/*.ico"]
+localconvert = ["assets/*.svg", "assets/*.png", "assets/*.ico", "assets/lucide/*.svg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

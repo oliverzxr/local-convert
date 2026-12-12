@@ -262,19 +262,23 @@ def _attempt(source: Path, found: Probe, run: Callable[[], Result | None]) -> Re
 
 def convert_batch(
     sources: tuple[Path, ...],
-    destination: Path,
+    destination: Path | None,
     settings: Settings,
     cancelled: Event,
     probes: dict[Path, Probe] | None = None,
+    on_start: Callable[[Path], None] | None = None,
 ) -> Iterator[Result]:
     if probes is None:
         probes = {source: probe(source, cancelled) for source in sources}
     if settings.merge_images and len(sources) > 1:
         first = sources[0]
+        if on_start is not None:
+            on_start(first)
+        output_folder = destination if destination is not None else first.parent
 
         def merge() -> Result | None:
             found = tuple(
-                _make_task(source, probes[source], destination, settings, cancelled)
+                _make_task(source, probes[source], output_folder, settings, cancelled)
                 for source in sources
             )
             if settings.target != "PDF" or any(task.kind not in IMAGE_IDS for task in found):
@@ -299,10 +303,13 @@ def convert_batch(
     for source in sources:
         if cancelled.is_set():
             return
+        if on_start is not None:
+            on_start(source)
         found = probes[source]
 
         def run(source: Path = source, found: Probe = found) -> Result | None:
-            task = _make_task(source, found, destination, settings, cancelled)
+            output_folder = destination if destination is not None else source.parent
+            task = _make_task(source, found, output_folder, settings, cancelled)
             for route in ROUTES:
                 if task.kind in route.inputs and settings.target in route.outputs:
                     return route.convert(task)

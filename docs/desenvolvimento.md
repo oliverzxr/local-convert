@@ -36,12 +36,24 @@ GitHub Actions cobre Windows e Linux e valida o ZIP Windows extraído.
 ~~~powershell
 uv sync --locked --group build --no-dev --python 3.14
 uv run --no-sync python scripts/build_windows.py
-.\build\windows-dist-1.1.0\LocalConvert\LocalConvert.exe
+.\build\windows-dist-2.0.0\LocalConvert\LocalConvert.exe
 ~~~
 
-O build gera executável, ZIP portátil e SHA-256 em `dist/`. Extraia o ZIP
-inteiro para manter DLLs e avisos de licença. O pacote funciona sem Python e
-sem elevação administrativa. O executável não é assinado digitalmente.
+O build usa destinos e áreas de trabalho do PyInstaller versionados:
+`build/windows-dist-<versão>` e `build/pyinstaller-<versão>`. Uma recompilação
+limpa somente esses dois caminhos da versão atual, após verificar que resolvem
+dentro de `build/`; o bundle preservado da v1.1.0 não é limpo. Após o PyInstaller,
+o script confere o executável, todos os assets da interface e da marca, os ícones
+Lucide e `pypdfium2_raw/version.json` antes de criar o ZIP. O pacote portátil e seu
+SHA-256 são gravados em `dist/`. Extraia o ZIP inteiro para manter DLLs e avisos
+de licença. O app funciona sem Python e sem elevação administrativa. O
+executável não é assinado digitalmente.
+
+Para exportar novamente os SVGs mestres para PNG, ICO e protótipos:
+
+~~~powershell
+uv run --no-sync python scripts/export_brand.py
+~~~
 
 ## Método e resultados dos benchmarks
 
