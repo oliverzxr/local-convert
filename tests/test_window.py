@@ -46,6 +46,8 @@ def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         "LocalConvert",
     )
     settings.clear()
+    # Keep assertions in this suite independent of the runner's system locale.
+    settings.setValue("language", "pt_BR")
     settings.sync()
     monkeypatch.setattr(
         window_module,
