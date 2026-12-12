@@ -23,7 +23,7 @@
 
 > **v2.0 in development:** the redesigned interface is being validated on this branch and is not a stable release. Version 1.1.0 remains the latest published release.
 
-![LocalConvert v2.0 workspace in English with synthetic files](docs/screenshots/v2.0-r3-queue-light-en.png)
+![LocalConvert v2.0 workspace in English with synthetic files](docs/screenshots/v2.0-r4-final-queue-light-en.png)
 
 LocalConvert is an open-source desktop app for batch conversion of images,
 PDFs, documents, spreadsheets, presentations, audio and video. It grew out of
@@ -48,17 +48,19 @@ synthetic files.
 
 | v1.1.0 | v2.0 in development |
 | --- | --- |
-| ![Version 1.1.0 before the redesign](docs/screenshots/v1.1.0-before.png) | ![Version 2.0 under development](docs/screenshots/v2.0-r3-queue-dark-pt.png) |
+| ![Version 1.1.0 before the redesign](docs/screenshots/v1.1.0-before.png) | ![Version 2.0 under development](docs/screenshots/v2.0-r4-final-queue-dark-pt.png) |
 
 The queue has more room, output settings respond to the selected files, and the
 Transform mark appears in the app window. Search now lives in the format popup
 and keeps the confirmed selection while typing. Language, appearance, default
-JPEG quality, and optional output-folder preferences are organized in one
-window. The interface remains on Qt Widgets and uses the existing conversion
-engine. [Design decisions and prototypes](docs/design-decisions-v2.md) ·
+JPEG quality, and output-folder modes are organized in one window. The default
+Documents/LocalConvert folder is created only when a conversion starts, alongside
+source-folder, last-used, and custom modes. The interface remains on Qt Widgets
+and uses the existing conversion engine. [Design decisions and prototypes](docs/design-decisions-v2.md) ·
 [tokens and components](docs/design-system-v2.md) ·
 [visual review](docs/visual-review-v2.md) ·
-[round-three review](docs/visual-review-v2-round3.md).
+[round-three review](docs/visual-review-v2-round3.md) ·
+[round-four polish](docs/visual-review-v2-round4.en.md).
 
 ## Measured performance
 

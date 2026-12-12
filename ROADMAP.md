@@ -28,6 +28,9 @@ Esta branch não é uma release estável e não foi publicada.
   pluralização e feedback de tempo.
 - [x] Documentar a indisponibilidade de estimativa prévia confiável sem amostrar
   e recodificar entradas.
+- [x] Corrigir abertura de Configurações após alternância de idioma e tema,
+  reinício, importação e conversão; validar destinos, controles PNG/TIFF e
+  licenças incluídas no pacote.
 - [ ] Fazer homologação visual e funcional final pelo mantenedor.
 - [ ] Executar o CI Windows/Linux após eventual autorização para publicação.
 - [ ] Decidir a data e os critérios de estabilidade antes de criar uma release.
@@ -43,8 +46,8 @@ seja autorizada.
   duplicar lógica nem acrescentar serviços externos.
 - **Estimativa de tamanho:** pesquisar intervalos por formato e configuração,
   usando amostragem limitada ou prévia sob demanda somente após validar custo,
-  cancelamento, memória e precisão por encoder. Até então, a interface informa
-  que a previsão não está disponível e mostra os tamanhos reais após concluir.
-- **ETA e arquivo ativo:** reavaliar quando o worker puder fornecer eventos
-  confiáveis de início, conclusão e progresso por arquivo. Não apresentar ETA
-  antes de haver medições suficientes.
+  cancelamento, memória e precisão por encoder. Até então, a interface mostra
+  tamanhos reais após concluir, sem anunciar a estimativa indisponível.
+- **ETA:** avaliar após coletar progresso observável e medições suficientes por
+  formato; não estimar tempo restante antes disso. O worker já identifica o
+  arquivo ativo e a quantidade processada.

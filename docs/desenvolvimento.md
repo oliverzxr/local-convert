@@ -36,7 +36,7 @@ GitHub Actions cobre Windows e Linux e valida o ZIP Windows extraído.
 ~~~powershell
 uv sync --locked --group build --no-dev --python 3.14
 uv run --no-sync python scripts/build_windows.py
-.\build\windows-dist-2.0.0.dev5\LocalConvert\LocalConvert.exe
+.\build\windows-dist-2.0.0.dev9\LocalConvert\LocalConvert.exe
 ~~~
 
 O build usa destinos e áreas de trabalho do PyInstaller versionados:

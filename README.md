@@ -23,7 +23,7 @@
 
 > **v2.0 em desenvolvimento:** a nova interface está sendo validada nesta branch e ainda não é uma versão estável. A v1.1.0 continua sendo a última versão publicada.
 
-![Área de trabalho do LocalConvert v2.0 em português, com arquivos sintéticos](docs/screenshots/v2.0-r3-queue-dark-pt.png)
+![Área de trabalho do LocalConvert v2.0 em português, com arquivos sintéticos](docs/screenshots/v2.0-r4-final-queue-dark-pt.png)
 
 O LocalConvert é um aplicativo desktop de código aberto para converter imagens,
 PDFs, documentos, planilhas, apresentações, áudio e vídeo em lote. Ele surgiu
@@ -48,16 +48,18 @@ benchmarks usam arquivos sintéticos.
 
 | v1.1.0 | v2.0 em desenvolvimento |
 | --- | --- |
-| ![Interface 1.1.0 antes do redesign](docs/screenshots/v1.1.0-before.png) | ![Interface 2.0 em desenvolvimento](docs/screenshots/v2.0-r3-queue-dark-pt.png) |
+| ![Interface 1.1.0 antes do redesign](docs/screenshots/v1.1.0-before.png) | ![Interface 2.0 em desenvolvimento](docs/screenshots/v2.0-r4-final-queue-dark-pt.png) |
 
 A fila ganhou mais espaço, as opções de saída passaram a ser contextuais e a
 marca Transform aparece na janela. A busca fica no popup e preserva a seleção
-durante a digitação; idioma, aparência, qualidade JPEG e pasta de saída opcional
-ficam organizados em uma janela de preferências. A interface continua em Qt
-Widgets e usa o mesmo motor de conversão. [Decisões e protótipos](docs/design-decisions-v2.md) ·
+durante a digitação; idioma, aparência, qualidade JPEG e modos de destino ficam
+organizados em uma janela de preferências. A pasta padrão é Documentos/LocalConvert
+e é criada somente ao iniciar uma conversão. A interface continua em Qt Widgets
+e usa o mesmo motor de conversão. [Decisões e protótipos](docs/design-decisions-v2.md) ·
 [tokens e componentes](docs/design-system-v2.md) ·
 [revisão visual](docs/visual-review-v2.md) ·
-[homologação da rodada 3](docs/visual-review-v2-round3.md).
+[homologação da rodada 3](docs/visual-review-v2-round3.md) ·
+[refinamento da rodada 4](docs/visual-review-v2-round4.md).
 
 ## Desempenho medido
 

@@ -1,5 +1,91 @@
 # Histórico de versões / Changelog
 
+## [2.0.0.dev9] — em desenvolvimento / in development
+
+### Português
+
+- Ajusta o tamanho das preferências ao conteúdo da seção, reduzindo o espaço
+  vazio inicial; mantém detalhes de componentes opcionais acessíveis em uma
+  área rolável.
+- Adiciona capturas das cinco seções de preferências em português e inglês e
+  nos dois temas. Esta prévia permanece local, instável e não publicada.
+
+### English
+
+- Fits the Preferences window to each section's content, reducing empty space
+  on the initial page while keeping optional component details scrollable.
+- Adds screenshots for all five Preferences sections in both languages and
+  themes. This preview remains local, unstable, and unpublished.
+
+## [2.0.0.dev8] — em desenvolvimento / in development
+
+### Português
+
+- Torna condicionais os avisos sobre metadados, quadros animados, perfis de cor,
+  georreferenciamento e transparência, evitando afirmar perdas inexistentes em
+  arquivos estáticos sem canal alfa.
+- Preserva o pacote dev7 já gerado e documenta esta prévia local como dev8.
+
+### English
+
+- Makes metadata, animated-frame, color-profile, georeferencing, and transparency
+  notices conditional so static images without alpha are not told that those
+  losses definitely occurred.
+- Preserves the existing dev7 bundle and records this isolated local preview as
+  dev8.
+
+## [2.0.0.dev7] — em desenvolvimento / in development
+
+### Português
+
+- Torna o fallback do visualizador de licenças resiliente quando um aviso
+  empacotado não puder ser lido; adiciona regressão para essa condição.
+- Mantém a correção e os testes da abertura repetida de Configurações. Esta
+  prévia continua em desenvolvimento e não foi publicada.
+
+### English
+
+- Makes the license viewer's fallback resilient when a bundled notice cannot
+  be read and adds regression coverage for that condition.
+- Retains the Settings reopening fix and regression tests. This preview remains
+  under development and is not published.
+
+## [2.0.0.dev6] — em desenvolvimento / in development
+
+### Português
+
+- Corrige a abertura de Configurações: o sinal `clicked(bool)` não passa mais seu
+  argumento ao seletor de seção; adiciona regressão cobrindo reaberturas, idioma,
+  tema, importação, conversão e uma nova janela.
+- Define Documentos/LocalConvert como destino inicial, com modos pasta da origem,
+  última pasta e personalizada; cria o diretório padrão somente ao converter e
+  preserva lotes originados em pastas diferentes.
+- Compacta o controle de compressão PNG com níveis 0–9 e presets 1, 6 e 9,
+  mantém o padrão 6, limita a altura dos controles e identifica o limite de
+  redimensionamento. Inclui estado do arquivo em processamento e resumo de
+  conclusão com resultados, tamanhos observados e tempo abaixo de um segundo.
+- Remove a estimativa indisponível permanente, permite abrir pastas de saída
+  múltiplas, apresenta licenças no aplicativo e atualiza o tema claro.
+- Mantém PySide6, a matriz e os encoders existentes; não adiciona dependências,
+  codecs, estimativas ou telemetria. Esta prévia não é estável nem publicada.
+
+### English
+
+- Fixes Settings opening: `clicked(bool)` no longer passes its argument as a
+  section selector; adds regression coverage for repeated openings, language,
+  theme, import, conversion, and a fresh window.
+- Uses Documents/LocalConvert as the initial output folder, with source-folder,
+  last-used, and custom modes; creates the default directory only when a
+  conversion starts and supports batches from multiple source folders.
+- Compacts PNG compression controls with levels 0–9 and 1, 6, and 9 presets,
+  keeps encoder default 6, limits control height, and labels the resize limit.
+  Adds the active file state and a completion summary with observed results,
+  sizes, and sub-second timing.
+- Removes the permanent unavailable-estimate message, supports opening multiple
+  output folders, adds an in-app license viewer, and updates the light theme.
+- Keeps PySide6, the existing conversion matrix and encoders; adds no dependency,
+  codec, estimate, or telemetry. This preview is not stable or published.
+
 ## [2.0.0.dev5] — em desenvolvimento / in development
 
 ### Português
