@@ -23,7 +23,7 @@
 
 > **v2.0 em desenvolvimento:** a nova interface está sendo validada nesta branch e ainda não é uma versão estável. A v1.1.0 continua sendo a última versão publicada.
 
-![Área de trabalho do LocalConvert v2.0 em português, com arquivos sintéticos](docs/screenshots/v2.0-queue-dark-pt.png)
+![Área de trabalho do LocalConvert v2.0 em português, com arquivos sintéticos](docs/screenshots/v2.0-r2-queue-dark-pt.png)
 
 O LocalConvert é um aplicativo desktop de código aberto para converter imagens,
 PDFs, documentos, planilhas, apresentações, áudio e vídeo em lote. Ele surgiu

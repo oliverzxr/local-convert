@@ -11,12 +11,13 @@ from threading import Event
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PIL import Image, ImageDraw
+from PySide6.QtCore import QSettings
 from PySide6.QtGui import QFontDatabase
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QScrollArea
 
+import localconvert.window as window_module
 from localconvert import jobs
-from localconvert.theme import apply_theme
-from localconvert.window import MainWindow
+from localconvert.window import AboutDialog, MainWindow
 
 ROOT = Path(__file__).resolve().parents[1]
 SCREENSHOTS = ROOT / "docs" / "screenshots"
@@ -56,6 +57,15 @@ def save(window: MainWindow, name: str) -> None:
         raise SystemExit(f"Could not capture screenshot: {path}")
 
 
+def temporary_settings(organization: str, application: str) -> QSettings:
+    return QSettings(
+        QSettings.Format.IniFormat,
+        QSettings.Scope.UserScope,
+        organization,
+        application,
+    )
+
+
 def wait_for(app: QApplication, predicate, timeout: float = 20) -> None:
     deadline = time.monotonic() + timeout
     while not predicate() and time.monotonic() < deadline:
@@ -69,56 +79,87 @@ def wait_for(app: QApplication, predicate, timeout: float = 20) -> None:
 def main() -> None:
     app = QApplication([])
     app.setApplicationName("LocalConvert")
+    app.setOrganizationName("LocalConvert")
     if not QFontDatabase.families():
         system_root = Path(os.environ.get("WINDIR", r"C:\Windows"))
         font = system_root / "Fonts" / "segoeui.ttf"
         if font.is_file():
             QFontDatabase.addApplicationFont(str(font))
-    apply_theme(app, "dark")
-    window = MainWindow()
-    window.resize(1366, 768)
-    window.show()
-    app.processEvents()
-    window.languages.setCurrentIndex(window.languages.findData("pt_BR"))
-    save(window, "v2.0-empty-dark-pt.png")
-
     with TemporaryDirectory(prefix="localconvert-docs-") as temporary:
-        folder = Path(temporary)
-        sources = synthetic_images(folder)
-        destination = folder / "output"
-        destination.mkdir()
-        window.add_paths(sources)
-        wait_for(app, lambda: window.job is None)
-        window.set_destination(destination)
-        save(window, "v2.0-queue-dark-pt.png")
-
-        original_batch = jobs.convert_batch
-        started = Event()
-
-        def briefly_delayed_batch(*args, **kwargs):
-            started.set()
-            time.sleep(0.8)
-            yield from original_batch(*args, **kwargs)
-
-        jobs.convert_batch = briefly_delayed_batch
-        try:
-            window.convert.click()
-            wait_for(app, started.is_set, timeout=5)
-            app.processEvents()
-            save(window, "v2.0-processing-dark-pt.png")
-            wait_for(app, lambda: window.job is None)
-        finally:
-            jobs.convert_batch = original_batch
-
-        save(window, "v2.0-result-dark-pt.png")
-        for mode in ("light", "dark"):
-            window._set_theme(mode)
+        temporary_root = Path(temporary)
+        QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+        QSettings.setPath(
+            QSettings.Format.IniFormat,
+            QSettings.Scope.UserScope,
+            str(temporary_root / "settings"),
+        )
+        window_module.QSettings = temporary_settings
+        for mode in ("dark", "light"):
             for language, suffix in (("pt_BR", "pt"), ("en", "en")):
-                window.languages.setCurrentIndex(window.languages.findData(language))
-                save(window, f"v2.0-result-{mode}-{suffix}.png")
+                prefs = QSettings(
+                    QSettings.Format.IniFormat,
+                    QSettings.Scope.UserScope,
+                    "LocalConvert",
+                    "LocalConvert",
+                )
+                prefs.setValue("language", language)
+                prefs.setValue("appearance", mode)
+                prefs.sync()
 
-    window.close()
-    app.processEvents()
+                window = MainWindow()
+                window.resize(1366, 768)
+                window.show()
+                app.processEvents()
+                stem = f"v2.0-r2-{{state}}-{mode}-{suffix}.png"
+                save(window, stem.format(state="empty"))
+
+                folder = temporary_root / f"{mode}-{suffix}"
+                folder.mkdir()
+                sources = synthetic_images(folder)
+                destination = folder / "output"
+                destination.mkdir()
+                window.add_paths(sources)
+                wait_for(app, lambda active_window=window: active_window.job is None)
+                window.set_destination(destination)
+                app.processEvents()
+                save(window, stem.format(state="queue"))
+
+                original_batch = jobs.convert_batch
+                started = Event()
+
+                def briefly_delayed_batch(*args, event=started, original=original_batch, **kwargs):
+                    event.set()
+                    time.sleep(0.65)
+                    yield from original(*args, **kwargs)
+
+                jobs.convert_batch = briefly_delayed_batch
+                try:
+                    window.convert.click()
+                    wait_for(app, started.is_set, timeout=5)
+                    app.processEvents()
+                    save(window, stem.format(state="processing"))
+                    wait_for(app, lambda active_window=window: active_window.job is None)
+                finally:
+                    jobs.convert_batch = original_batch
+
+                save(window, stem.format(state="result"))
+                settings_scroll = window.findChild(QScrollArea, "settingsScroll")
+                if settings_scroll is not None:
+                    scrollbar = settings_scroll.verticalScrollBar()
+                    scrollbar.setValue(scrollbar.maximum())
+                    app.processEvents()
+                    save(window, stem.format(state="details"))
+                    scrollbar.setValue(0)
+                    app.processEvents()
+                about = AboutDialog(language, mode, window)
+                about.show()
+                app.processEvents()
+                path = SCREENSHOTS / stem.format(state="about")
+                if not about.grab().save(str(path), "PNG"):
+                    raise SystemExit(f"Could not capture screenshot: {path}")
+                about.close()
+                window.close()
+                app.processEvents()
 
 
 if __name__ == "__main__":

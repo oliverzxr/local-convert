@@ -44,9 +44,9 @@ como referência e evidencia a troca: botões de formato ficam mais visíveis, m
 reduzem a largura disponível à fila em 1366×768.
 
 O protótipo é uma etapa de direção visual, não uma especificação rígida. A
-implementação usa Qt Widgets, QSS e delegates vetoriais para manter a
+implementação usa Qt Widgets, QSS e SVGs Lucide renderizados por Qt para manter a
 compatibilidade com PySide6, Windows e Linux, sem acrescentar uma stack ou
-dependência gráfica pesada.
+dependência de ícones em tempo de execução.
 
 ## Princípios de implementação
 

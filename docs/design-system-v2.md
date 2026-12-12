@@ -8,7 +8,7 @@ visual. Esta prévia não é uma versão publicada ou estável.
 
 | Token | Escuro | Claro | Uso |
 | --- | --- | --- | --- |
-| `canvas` | `#101012` | `#F6F6F8` | Fundo da janela |
+| `canvas` | `#101012` | `#F5F5F7` | Fundo da janela |
 | `surface` | `#1D1D21` | `#FFFFFF` | Painel de trabalho |
 | `raised` | `#25252A` | `#F0EFF4` | Controles e hover |
 | `border` | `#303036` | `#D8D7DF` | Divisores e contornos |
@@ -39,9 +39,9 @@ semibold e labels usam medium. Os tamanhos tipográficos ficam em `TYPE_SIZE`.
 ## Espaçamento, bordas e densidade
 
 - Escala de espaçamento: 4, 8, 12, 16, 20, 24 e 32 px (`SPACING`).
-- Painéis: raio de 9 px; controles: 6 px; área de soltar: 8 px; detalhes:
-  4 px; barra de progresso: 2 px (`RADII`).
-- Linhas de arquivo alvo: 44–52 px, com nome e destino em hierarquia clara.
+- Painéis: raio de 10 px; controles: 7 px; área de soltar: 10 px; detalhes:
+  4 px; barra de progresso: 3 px (`RADII`).
+- Linhas de arquivo: 40 px, com nome e destino em hierarquia clara.
 - Divisores usam um único token de borda; evitar sombras e painéis dentro de
   painéis sem função.
 - Janela mantém a fila legível e permite redimensionamento. Não esconder opções
@@ -53,11 +53,28 @@ O símbolo Transform combina duas formas angulares que cruzam e mudam de direç�
 Ele não usa folha/documento nem anel de setas. O SVG mestre permite variantes
 colorida e monocromática; PNG e ICO são exportações do mesmo desenho.
 
-Ícones de categoria e ações são vetores geométricos desenhados localmente em Qt,
-sem dependência de pacote de ícones ou fontes de glifos. Eles distinguem imagem,
-PDF, texto, tabela, apresentação, áudio e vídeo com traço e área óptica
-consistentes em 16–20 px. Os controles numéricos usam pequenas setas rasterizadas
-de 8×6 px, geradas localmente e coloridas conforme o tema.
+Ícones de interface são SVGs Lucide 1.90.0, licenciados conforme
+`licenses/lucide-ISC.txt` e `THIRD_PARTY_NOTICES.md`. Os arquivos são distribuídos
+no pacote e coloridos na renderização Qt de acordo com os tokens do tema. Os
+controles combinados usam um chevron SVG próprio do conjunto; demais controles
+mantêm o indicador nativo de Qt. A marca Transform é independente do conjunto de
+ícones e mantém seus mestres oficiais.
+
+## Preferências e seletores
+
+O botão único de configurações reúne aparência do sistema, tema claro/escuro,
+idioma e Sobre. Idioma e aparência são persistidos em `QSettings`. Os seletores
+de categoria e formato mantêm o estilo Qt ativo, recebem chevron Lucide e
+reposicionam o popup junto ao controle em cada abertura; eles abrem abaixo quando
+há espaço, sobem ou se limitam à área útil da tela nos demais casos. A busca só
+aparece quando a categoria oferece uma lista extensa. Os destinos vêm da matriz
+de compatibilidade já existente.
+
+A fila vazia apresenta instruções, ação para importar e os tipos reconhecidos.
+Categoria, formato e progresso permanecem sem seleção até importar arquivos. O
+controle de qualidade combina slider e entrada numérica; os presets 70, 85 e 95
+ficam disponíveis somente para JPEG. Os demais formatos preservam os parâmetros
+próprios de seus encoders.
 
 ## Componentes e estados
 
@@ -68,7 +85,8 @@ de 8×6 px, geradas localmente e coloridas conforme o tema.
   avisos, falha e cancelamento.
 - Progresso: estado global e por arquivo onde os dados atuais permitem; não
   estimar taxa ou tempo restante sem medições disponíveis.
-- Toast/dialog: mensagem sucinta, ação clara e navegação por teclado.
+- Diálogo Sobre integrado à marca, com versão do pacote, licença e link do
+  repositório.
 - Temas: tokens semânticos são aplicados por QPalette/QSS; interações preservam
   foco perceptível nos dois temas.
 

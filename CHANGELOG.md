@@ -1,5 +1,73 @@
 # Histórico de versões / Changelog
 
+## [2.0.0.dev3] — em desenvolvimento / in development
+
+### Português
+
+- Corrige a abertura do diálogo Sobre com o tema, idioma e janela atuais.
+- Adiciona regressão para validar o menu Sobre e mantém um pacote portátil
+  isolado desta rodada de homologação.
+- Esta prévia continua em desenvolvimento e não foi publicada.
+
+### English
+
+- Fixes the About dialog to use the current theme, language, and parent window.
+- Adds regression coverage for the About menu and keeps this review's portable
+  build isolated from earlier artifacts.
+- This preview remains under development and has not been published.
+
+## [2.0.0.dev2] — em desenvolvimento / in development
+
+### Português
+
+- Corrige o ícone ausente no primeiro estado vazio e ajusta os placeholders para
+  caber nos seletores sem sugerir formatos antes da importação.
+- Exibe caminhos de saída longos com reticências no meio, mantendo o caminho
+  completo disponível no tooltip e na descrição acessível.
+- Mantém o painel de avisos acessível por rolagem e acrescenta regressões para
+  os problemas encontrados na homologação da rodada 2.
+- Não altera a matriz nem o motor de conversão. Esta prévia não é estável nem
+  publicada.
+
+### English
+
+- Fixes the missing icon in the initial empty state and shortens placeholders so
+  they fit the selectors without implying formats before import.
+- Displays long output paths with a middle ellipsis while retaining the full
+  path in the tooltip and accessible description.
+- Keeps output notices accessible by scrolling and adds regression coverage for
+  issues found during round two review.
+- Does not change the conversion matrix or engine. This preview is not stable or
+  published.
+
+## [2.0.0.dev1] — em desenvolvimento / in development
+
+### Português
+
+- Consolida preferências persistentes de idioma e aparência em um único menu e
+  posiciona novamente os seletores ao abrir, inclusive após trocar o idioma.
+- Refina a fila vazia, a barra de ações e a escolha de formatos compatíveis; o
+  JPEG aparece como JPG / JPEG e mantém a extensão `.jpg`.
+- Acrescenta busca e acesso aos formatos menos usados, presets de qualidade
+  exclusivos para JPEG, avisos de dependências opcionais e um diálogo Sobre
+  integrado à identidade Transform.
+- Adota ícones SVG Lucide com avisos de licença e mantém oculto o progresso
+  quando não há uma conversão em andamento.
+- Preserva o motor, a matriz de formatos e as configurações específicas dos
+  encoders. Esta prévia não é uma release estável ou publicada.
+
+### English
+
+- Consolidates persistent language and appearance preferences in one menu and
+  repositions selectors every time they open, including after language changes.
+- Refines the empty queue, action toolbar and compatible format selection; JPEG
+  is labeled JPG / JPEG and keeps the `.jpg` extension.
+- Adds search and access to less common formats, JPEG-only quality presets,
+  optional dependency notices, and an About dialog aligned with Transform.
+- Uses licensed Lucide SVG icons and hides progress until a conversion runs.
+- Preserves the conversion engine, format matrix and encoder-specific settings.
+  This preview is not a stable or published release.
+
 ## [2.0.0.dev0] — em desenvolvimento / in development
 
 ### Português

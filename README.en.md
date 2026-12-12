@@ -23,7 +23,7 @@
 
 > **v2.0 in development:** the redesigned interface is being validated on this branch and is not a stable release. Version 1.1.0 remains the latest published release.
 
-![LocalConvert v2.0 workspace in English with synthetic files](docs/screenshots/v2.0-queue-light-en.png)
+![LocalConvert v2.0 workspace in English with synthetic files](docs/screenshots/v2.0-r2-queue-light-en.png)
 
 LocalConvert is an open-source desktop app for batch conversion of images,
 PDFs, documents, spreadsheets, presentations, audio and video. It grew out of
