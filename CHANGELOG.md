@@ -1,5 +1,57 @@
 # Histórico de versões / Changelog
 
+## [2.0.0.dev5] — em desenvolvimento / in development
+
+### Português
+
+- Cria o popup de busca de formatos somente quando aberto, evitando instanciar
+  janelas Qt flutuantes em cada seletor ocioso.
+- Fecha explicitamente a janela e processa a destruição diferida no caminho de
+  smoke test do executável; sincroniza o término de jobs Qt antes de liberar o
+  objeto da thread.
+- Mantém o motor e a matriz de conversão. Esta prévia continua sem estabilidade
+  ou publicação.
+
+### English
+
+- Creates the format-search popup only when opened, avoiding an idle floating
+  Qt window for every selector.
+- Explicitly closes the window and drains deferred deletion in the executable
+  smoke-test path; waits for Qt jobs to finish before releasing their thread
+  object.
+- Keeps the conversion engine and matrix unchanged. This preview is not stable
+  or published.
+
+## [2.0.0.dev4] — em desenvolvimento / in development
+
+### Português
+
+- Corrige a busca de formatos para filtrar somente o popup, preservando a opção
+  confirmada, as configurações e a matriz de compatibilidade. Remove linhas
+  separadoras vazias e adiciona busca por JPG/JPEG, limpeza, navegação por
+  teclado e fechamento por Escape ou clique externo.
+- Simplifica a fila vazia, reduz a rolagem do painel básico, diferencia as ações
+  da fila e substitui o menu em cascata por preferências organizadas por seção.
+- Corrige pluralização da contagem, persiste qualidade JPEG padrão e destino
+  opcional, e informa tempo real decorrido e tamanhos observados após a conversão.
+- Não estima tamanho de saída ou tempo restante sem dados confiáveis; não altera
+  a matriz nem o motor. Esta prévia não é estável nem publicada.
+
+### English
+
+- Fixes format search so it filters only the popup while preserving the
+  confirmed option, settings, and compatibility matrix. Removes blank separator
+  rows and adds JPG/JPEG aliases, clearing, keyboard navigation, Escape, and
+  outside-click dismissal.
+- Simplifies the empty queue, reduces scrolling for basic output settings,
+  distinguishes queue actions, and replaces the cascading menu with sectioned
+  preferences.
+- Fixes queue-count pluralization, persists default JPEG quality and an optional
+  destination, and reports observed elapsed time and sizes after conversion.
+- Does not estimate output size or remaining time without reliable data; does
+  not change the compatibility matrix or conversion engine. This preview is not
+  stable or published.
+
 ## [2.0.0.dev3] — em desenvolvimento / in development
 
 ### Português
