@@ -90,5 +90,12 @@ Windows local depois dessa alteração retornou código 0. Em seguida, o commit
 [execução final do GitHub Actions](https://github.com/oliverzxr/local-convert/actions/runs/49009860515),
 incluindo as quatro combinações de SO/Python e o build/smoke do ZIP portátil.
 
-O resultado final da release e a checagem dos links de download serão
-registrados após a publicação autorizada.
+A release estável [`v2.0.0`](https://github.com/oliverzxr/local-convert/releases/tag/v2.0.0)
+foi publicada como Latest após a aprovação dos testes. Os links do
+[ZIP portátil](https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip)
+e do [checksum](https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip.sha256)
+foram baixados diretamente. O arquivo publicado mede 73.056.378 bytes e seu
+SHA-256 confere com o build local:
+`facf1d1594267ed5545c3bc3347374c84bbaa850cabc153f90e7d440c5823d92`. A release
+anterior [`v1.1.0`](https://github.com/oliverzxr/local-convert/releases/tag/v1.1.0)
+e seus artefatos permanecem disponíveis.
