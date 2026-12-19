@@ -134,6 +134,9 @@ EN = {
     "media_stream": "The file has no compatible audio or video stream.",
     "timeout": "The local conversion exceeded its time limit.",
     "encoding": "The source text must use UTF-8.",
+    "pdf_glyph": (
+        "The PDF font cannot preserve some characters. Choose TXT, HTML or DOCX when available."
+    ),
     "pdf_archive": "One image per selected page. Multiple pages produce a ZIP archive.",
     "pdf_content": "Interactive elements, document structure or source metadata can be lost.",
     "text_layout": "Text only. Layout, images, interactive elements and animations are discarded.",
@@ -396,6 +399,10 @@ PT = {
     "media_stream": "O arquivo não contém uma faixa de áudio ou vídeo compatível.",
     "timeout": "A conversão local excedeu o limite de tempo.",
     "encoding": "O texto de origem precisa estar em UTF-8.",
+    "pdf_glyph": (
+        "A fonte do PDF não consegue preservar alguns caracteres. "
+        "Escolha TXT, HTML ou DOCX quando disponível."
+    ),
     "pdf_archive": "Uma imagem por página selecionada. Várias páginas geram um ZIP.",
     "pdf_content": "Elementos interativos, estrutura do documento ou metadados podem ser perdidos.",
     "text_layout": (

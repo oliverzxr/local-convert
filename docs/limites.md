@@ -40,7 +40,12 @@ substituem os originais.
 
 - A renderização de PDF aceita até **20 MP por página**, **500 páginas
   selecionadas**, **384 MiB de entrada** e **2 GiB de saída ZIP**.
-- A recompactação aceita PDF de até **32 MiB**.
+- A recompactação aceita PDF de até **32 MiB** e **500 páginas selecionadas**.
+  A extração de texto de PDF também aceita até **500 páginas selecionadas**.
+- A exportação de documentos e apresentações para PDF aceita até **500 páginas
+  de saída**, incluindo quebras de página do texto. A fonte padrão tem cobertura
+  limitada. Se ela não puder preservar um caractere, o aplicativo informa o
+  erro e não publica a saída. Use TXT, HTML ou DOCX, conforme o formato de origem.
 - Imagens incorporadas em PDF têm limites de **20 MP por quadro**, **500
   quadros** e **96 MiB**.
 - Para mapas maiores, crie primeiro um derivado de imagem redimensionado.

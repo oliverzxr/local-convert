@@ -1071,3 +1071,29 @@ def test_keyboard_focus_can_reach_primary_controls(window: MainWindow) -> None:
     QTest.keyClick(window.add_files, Qt.Key.Key_Tab)
     assert window.focusWidget() is not None
     assert window.focusWidget() is not window.add_files
+
+
+def test_merged_image_pdf_completion_counts_inputs(window: MainWindow, tmp_path: Path) -> None:
+    sources = [tmp_path / name for name in ("first.png", "second.png")]
+    for source in sources:
+        with Image.new("RGB", (20, 20), "purple") as image:
+            image.save(source)
+    destination = tmp_path / "output"
+    destination.mkdir()
+    window.add_paths(sources)
+    wait_until(lambda: window.job is None)
+    window.set_destination(destination)
+    window.category.setCurrentIndex(window.category.findData("pdf"))
+    assert window.formats.currentData() == "PDF"
+    window.advanced_toggle.setChecked(True)
+    window.merge.setChecked(True)
+    window.convert.click()
+    wait_until(lambda: window.job is None and window.batch_done)
+    outputs = list(destination.iterdir())
+    assert len(outputs) == 1 and outputs[0].suffix == ".pdf"
+    assert all(window.results[source].output == outputs[0] for source in sources)
+    assert window.t("report", converted=2, failed=0, cancelled=0) in window.status.text()
+    assert (
+        window._size(sum(source.stat().st_size for source in sources)) in window.size_summary.text()
+    )
+    assert window._size(outputs[0].stat().st_size) in window.size_summary.text()

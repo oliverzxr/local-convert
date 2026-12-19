@@ -40,7 +40,12 @@ replace originals.
 
 - PDF rendering accepts up to **20 MP per page**, **500 selected pages**,
   **384 MiB input** and a **2 GiB output ZIP**.
-- PDF rewriting accepts PDFs up to **32 MiB**.
+- PDF rewriting accepts PDFs up to **32 MiB** and **500 selected pages**.
+  PDF text extraction also accepts up to **500 selected pages**.
+- Exporting documents and presentations to PDF allows up to **500 output
+  pages**, including pages added by text wrapping. The default font has
+  limited coverage. If it cannot preserve a character, the app reports an error
+  and produces no PDF. Choose TXT, HTML or DOCX when available for the source.
 - Images embedded in PDF have limits of **20 MP per frame**, **500 frames** and
   **96 MiB**.
 - For larger maps, first create a resized image derivative.

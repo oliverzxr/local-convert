@@ -270,3 +270,87 @@ def test_pdf_resolution_limit_suggests_lower_dpi(tmp_path: Path) -> None:
     canvas.save()
     assert run(source, "PNG", dpi=600).issue is Issue.PDF_RASTER_LIMIT
     assert not list(tmp_path.glob("*.png"))
+
+
+@pytest.mark.parametrize("text", ["Ação — €", "漢字 🗺", "A\u00a0B", "A\u00adB", "A\x01B"])
+def test_text_pdf_preserves_characters_or_reports_unsupported(tmp_path: Path, text: str) -> None:
+    source = tmp_path / "synthetic.txt"
+    source.write_text(text, encoding="utf-8")
+    result = run(source, "PDF")
+    if text == "Ação — €":
+        assert result.issue is None and result.output
+        assert PdfReader(result.output).pages[0].extract_text().strip() == text
+    else:
+        assert result.issue is not None, (
+            result,
+            [page.extract_text() for page in PdfReader(result.output).pages]
+            if result.output
+            else [],
+        )
+        assert result.issue.name == "PDF_GLYPH"
+        assert result.output is None
+        assert set(tmp_path.iterdir()) == {source}
+
+
+@pytest.mark.parametrize("section_count", [499, 500])
+def test_generated_pdf_limits_total_pages_after_wrapping(
+    tmp_path: Path, section_count: int
+) -> None:
+    source = tmp_path / "synthetic.odp"
+    long_slide = "<draw:page>" + "<text:p>Synthetic line</text:p>" * 55 + "</draw:page>"
+    short_slide = "<draw:page><text:p>Synthetic slide</text:p></draw:page>"
+    with ZipFile(source, "w") as archive:
+        archive.writestr("mimetype", "application/vnd.oasis.opendocument.presentation")
+        archive.writestr(
+            "content.xml",
+            '<root xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" '
+            'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">'
+            + long_slide
+            + short_slide * (section_count - 1)
+            + "</root>",
+        )
+    result = run(source, "PDF")
+    if section_count == 499:
+        assert result.issue is None and result.output
+        assert len(PdfReader(result.output).pages) == 500
+    else:
+        assert result.issue is Issue.RESOURCE_LIMIT
+        assert result.output is None
+        assert set(tmp_path.iterdir()) == {source}
+
+
+def test_pdf_page_selection_caps_selected_pages(tmp_path: Path) -> None:
+    source = tmp_path / "synthetic.pdf"
+    writer = PdfWriter()
+    for _ in range(501):
+        writer.add_blank_page(20, 20)
+    writer.write(source)
+    for selection in ("", "1-500,501"):
+        rejected = run(source, "PDF", pages=selection)
+        assert rejected.issue is Issue.RESOURCE_LIMIT and rejected.output is None
+        assert set(tmp_path.iterdir()) == {source}
+    accepted = run(source, "PDF", pages="2-501")
+    assert accepted.output and len(PdfReader(accepted.output).pages) == 500
+
+
+def test_merged_pdf_caps_total_raster_frames_and_svg_pages(tmp_path: Path) -> None:
+    raster, vector = tmp_path / "stack.tiff", tmp_path / "shape.svg"
+    vector.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">'
+        '<rect width="8" height="8" fill="red"/></svg>',
+        encoding="utf-8",
+    )
+    with Image.new("RGB", (8, 8), "blue") as frame:
+        frame.save(raster, save_all=True, append_images=[frame] * 499)
+    sources = (raster, vector)
+    rejected = list(convert_batch(sources, tmp_path, Settings("PDF", merge_images=True), Event()))
+    assert len(rejected) == 2
+    assert all(r.issue is Issue.RESOURCE_LIMIT and r.output is None for r in rejected)
+    assert set(tmp_path.iterdir()) == set(sources)
+
+    settings = Settings("PDF", pages="1-499", merge_images=True)
+    accepted = list(convert_batch(sources, tmp_path, settings, Event()))
+    assert len(accepted) == 2
+    output = accepted[0].output
+    assert output and accepted[1].output == output
+    assert len(PdfReader(output).pages) == 500

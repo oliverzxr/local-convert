@@ -13,6 +13,7 @@ from zipfile import ZipFile
 from .core import ConversionError, Format, Issue, Notice, Options, Result, _write_output
 
 MIB = 1024**2
+MAX_PAGES = 500
 
 
 @dataclass(frozen=True, slots=True)

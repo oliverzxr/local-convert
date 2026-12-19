@@ -1,5 +1,6 @@
 """Text-oriented Office and HTML conversions with no external resource loader."""
 
+import re
 from html import escape
 from html.parser import HTMLParser
 from typing import BinaryIO
@@ -14,13 +15,15 @@ from reportlab.lib.utils import simpleSplit
 from reportlab.pdfgen.canvas import Canvas
 from striprtf.striprtf import rtf_to_text
 
-from .conversion import MIB, Task, check_archive, read_regular
+from .conversion import MAX_PAGES, MIB, Task, check_archive, read_regular
 from .core import ConversionError, Issue, Notice, Result
 
 DOCUMENT_IN = ("DOCX", "ODT", "RTF", "TXT", "HTML")
 DOCUMENT_OUT = ("DOCX", "TXT", "HTML", "PDF")
 SLIDE_IN = ("PPTX", "ODP")
 TEXT_LIMIT = 2_000_000
+# WinAnsi aliases NBSP and soft hyphen to ordinary space and hyphen.
+PDF_TEXT_UNSUPPORTED = re.compile(r"[\x00-\x08\x0c\x0e-\x1f\x7f\u00a0\u00ad]")
 TEXT_NS = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
 DRAW_NS = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
 
@@ -122,14 +125,26 @@ def _text_pdf(output: BinaryIO, sections: list[str], task: Task) -> None:
             return
         y = height - 48
         count += 1
+        if count > MAX_PAGES:
+            raise ConversionError(Issue.RESOURCE_LIMIT)
+        # Validate before wrapping, which can discard unsupported whitespace.
+        # CR and vertical tabs represent line breaks in the input documents.
+        try:
+            section.encode("cp1252")
+        except UnicodeEncodeError as error:
+            raise ConversionError(Issue.PDF_GLYPH) from error
+        if PDF_TEXT_UNSUPPORTED.search(section):
+            raise ConversionError(Issue.PDF_GLYPH)
         canvas.setFont("Helvetica", 11)
-        for paragraph in section.split("\n"):
+        for paragraph in (
+            section.replace("\r\n", "\n").replace("\r", "\n").replace("\v", "\n").split("\n")
+        ):
             if len(paragraph) > 20_000:
                 raise ConversionError(Issue.RESOURCE_LIMIT)
             for line in simpleSplit(paragraph.expandtabs(4), "Helvetica", 11, width - 96) or [""]:
                 if y < 48:
                     count += 1
-                    if count > 500:
+                    if count > MAX_PAGES:
                         raise ConversionError(Issue.RESOURCE_LIMIT)
                     canvas.showPage()
                     canvas.setFont("Helvetica", 11)
@@ -144,7 +159,7 @@ def _text_pdf(output: BinaryIO, sections: list[str], task: Task) -> None:
 
 def convert(task: Task) -> Result | None:
     sections = read_sections(task)
-    if not sections or len(sections) > 500 or sum(map(len, sections)) > TEXT_LIMIT:
+    if not sections or len(sections) > MAX_PAGES or sum(map(len, sections)) > TEXT_LIMIT:
         raise ConversionError(Issue.RESOURCE_LIMIT)
     if not any(part.strip() for part in sections):
         raise ConversionError(Issue.NO_TEXT)

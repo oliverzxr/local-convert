@@ -112,6 +112,7 @@ class Issue(Enum):
     MEDIA_STREAM = auto()
     TIMEOUT = auto()
     ENCODING = auto()
+    PDF_GLYPH = auto()
 
 
 class Notice(Enum):
@@ -185,10 +186,11 @@ class Summary:
         for result in results:
             if result.issue is not None:
                 failed += 1
-            elif result.original_bytes is not None and result.output_bytes is not None:
+            elif result.output is not None:
                 converted += 1
-                original += result.original_bytes
-                output += result.output_bytes
+                original += result.original_bytes or 0
+                # Shared outputs carry their size only on the result that published them.
+                output += result.output_bytes or 0
         return cls(converted, failed, original, output)
 
 

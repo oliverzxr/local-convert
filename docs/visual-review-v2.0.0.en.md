@@ -5,6 +5,24 @@ on Windows 11 x64 with Python 3.14.6. Examples use synthetic files only. The
 screenshots were captured from the real application with
 `scripts/capture_screenshots_round4.py`; they are not mockups.
 
+## Visual evolution in v2.0
+
+| v1.1.0 | v2.0.0 |
+| --- | --- |
+| ![Version 1.1.0 before the redesign](screenshots/v1.1.0-before.png) | ![Version 2.0.0](screenshots/v2.0.0-queue-dark-en.png) |
+
+The queue has more room, output settings respond to the selected files, and the
+Transform mark appears in the app window. Search now lives in the format popup
+and keeps the confirmed selection while typing. Language, appearance, default
+JPEG quality, and output-folder modes are organized in one window. The default
+Documents/LocalConvert folder is created only when a conversion starts, alongside
+source-folder, last-used, and custom modes. The interface remains on Qt Widgets
+and uses the existing conversion engine. [Design decisions and prototypes](design-decisions-v2.md) ·
+[tokens and components](design-system-v2.md) ·
+[visual review](visual-review-v2.0.0.en.md) ·
+[round-three review](visual-review-v2-round3.md) ·
+[round-four polish](visual-review-v2-round4.en.md).
+
 ## Official screenshots
 
 | Português · escuro | Português · claro |

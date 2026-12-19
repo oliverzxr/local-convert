@@ -1,5 +1,29 @@
 # Histórico de versões / Changelog
 
+## [2.0.1] — em preparação / in preparation
+
+### Português
+
+- A exportação de texto para PDF informa quando a fonte não pode preservar
+  caracteres e encerra a conversão sem publicar um PDF alterado.
+- A união de imagens em PDF contabiliza cada arquivo de entrada e soma o
+  tamanho do PDF compartilhado uma vez.
+- A geração de PDF aplica o limite de 500 páginas ao total, incluindo as
+  páginas criadas por quebra de texto em apresentações.
+- Os READMEs destacam o download, uma conversão com arquivos sintéticos,
+  a origem no LAGED e os dados do benchmark publicado.
+
+### English
+
+- Text-to-PDF export reports characters the font cannot preserve and stops
+  before publishing an altered PDF.
+- Image-to-PDF merging counts each input file and includes the shared PDF size
+  once.
+- PDF generation enforces the 500-page limit on the full output, including
+  pages created by wrapping presentation text.
+- The READMEs highlight the download, a conversion using synthetic files,
+  the origins at LAGED and the published benchmark data.
+
 ## [2.0.0] — 2026-12-12
 
 ### Português

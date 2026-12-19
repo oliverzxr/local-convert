@@ -5,6 +5,23 @@ feito em Windows 11 x64 com Python 3.14.6. Os exemplos usam somente arquivos
 sintéticos. As imagens foram capturadas da aplicação real com
 `scripts/capture_screenshots_round4.py`; não são mockups.
 
+## Evolução visual da v2.0
+
+| v1.1.0 | v2.0.0 |
+| --- | --- |
+| ![Interface 1.1.0 antes do redesign](screenshots/v1.1.0-before.png) | ![Interface 2.0.0](screenshots/v2.0.0-queue-dark-pt.png) |
+
+A fila ganhou mais espaço, as opções de saída passaram a ser contextuais e a
+marca Transform aparece na janela. A busca fica no popup e preserva a seleção
+durante a digitação; idioma, aparência, qualidade JPEG e modos de destino ficam
+organizados em uma janela de preferências. A pasta padrão é Documentos/LocalConvert
+e é criada somente ao iniciar uma conversão. A interface continua em Qt Widgets
+e usa o mesmo motor de conversão. [Decisões e protótipos](design-decisions-v2.md) ·
+[tokens e componentes](design-system-v2.md) ·
+[revisão visual](visual-review-v2.0.0.md) ·
+[homologação da rodada 3](visual-review-v2-round3.md) ·
+[refinamento da rodada 4](visual-review-v2-round4.md).
+
 ## Capturas oficiais
 
 | Português · escuro | Português · claro |

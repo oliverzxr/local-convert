@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip"><strong>Baixar LocalConvert 2.0.0 portátil para Windows x64</strong></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip"><img alt="Baixar LocalConvert 2.0.0 portátil para Windows x64" src="https://img.shields.io/badge/Baixar%20port%C3%A1til%20Windows%20x64-v2.0.0-6556C8?style=for-the-badge"></a>
 </p>
 
 <p align="center">
@@ -21,17 +21,15 @@
   <a href="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
 
-> **v2.0.0 estável:** disponível como pacote portátil para Windows x64. A interface foi refinada sem substituir o motor de conversão.
-
-![Área de trabalho do LocalConvert 2.0.0 em português, com arquivos sintéticos](docs/screenshots/v2.0.0-queue-dark-pt.png)
-
 O LocalConvert é um aplicativo desktop de código aberto para converter imagens,
-PDFs, documentos, planilhas, apresentações, áudio e vídeo em lote. Ele surgiu
-durante atividades de digitalização de mapas e acervos na Universidade Federal
-de Alagoas (UFAL), quando enviar arquivos grandes a serviços online dificultava
-a rotina e trazia preocupações de privacidade. **É um projeto pessoal e
-independente**, sem vínculo ou endosso institucional da UFAL. Demonstrações e
-benchmarks usam arquivos sintéticos.
+PDFs, documentos, planilhas, apresentações, áudio e vídeo em lote.
+
+**Origem do projeto.** O LocalConvert surgiu de uma necessidade prática na
+digitalização de mapas e acervos no LAGED, na Universidade Federal de Alagoas
+(UFAL). Enviar arquivos grandes a serviços online dificultava a rotina e
+trazia preocupações de privacidade. O LocalConvert é um projeto pessoal e
+independente, sem vínculo ou endosso institucional. Demonstrações e benchmarks
+usam arquivos sintéticos.
 
 ## Por que usar
 
@@ -44,42 +42,30 @@ benchmarks usam arquivos sintéticos.
 - **Saída previsível:** originais são preservados, resultados não sobrescrevem
   arquivos existentes e formatos com perdas exibem seus avisos.
 
-## Evolução visual da v2.0
+## Conversão concluída
 
-| v1.1.0 | v2.0.0 |
-| --- | --- |
-| ![Interface 1.1.0 antes do redesign](docs/screenshots/v1.1.0-before.png) | ![Interface 2.0.0](docs/screenshots/v2.0.0-queue-dark-pt.png) |
+Duas imagens sintéticas foram unidas em um único PDF. O resultado mostra os
+dois arquivos de entrada como convertidos e o tamanho do PDF compartilhado.
 
-A fila ganhou mais espaço, as opções de saída passaram a ser contextuais e a
-marca Transform aparece na janela. A busca fica no popup e preserva a seleção
-durante a digitação; idioma, aparência, qualidade JPEG e modos de destino ficam
-organizados em uma janela de preferências. A pasta padrão é Documentos/LocalConvert
-e é criada somente ao iniciar uma conversão. A interface continua em Qt Widgets
-e usa o mesmo motor de conversão. [Decisões e protótipos](docs/design-decisions-v2.md) ·
-[tokens e componentes](docs/design-system-v2.md) ·
-[revisão visual](docs/visual-review-v2.0.0.md) ·
-[homologação da rodada 3](docs/visual-review-v2-round3.md) ·
-[refinamento da rodada 4](docs/visual-review-v2-round4.md).
+![Conversão concluída de duas imagens sintéticas em um PDF](docs/screenshots/v2.0.1-merged-pdf-pt.png)
 
-### Capturas da v2.0.0
-
-| Português · escuro | Português · claro |
-| --- | --- |
-| ![Fila em português, tema escuro](docs/screenshots/v2.0.0-queue-dark-pt.png) | ![Fila em português, tema claro](docs/screenshots/v2.0.0-queue-light-pt.png) |
-
-| English · dark | English · light |
-| --- | --- |
-| ![Queue in English, dark theme](docs/screenshots/v2.0.0-queue-dark-en.png) | ![Queue in English, light theme](docs/screenshots/v2.0.0-queue-light-en.png) |
+[Evolução da interface e capturas da v2.0.0](docs/visual-review-v2.0.0.md)
 
 ## Desempenho medido
 
-O benchmark público converte TIFFs RGB sintéticos sem compressão para JPEG a
-85. No Windows x64, o pico de memória ficou em 77,9 MiB para 100 MP e
-189,6 MiB para 1 GP. Os resultados e as condições de medição estão
-documentados em
-[`docs/desenvolvimento.md`](docs/desenvolvimento.md).
+O benchmark publicado converteu TIFFs RGB sintéticos sem compressão para JPEG
+com qualidade 85 no Windows x64 com Python 3.14.6. O tempo é a mediana de três
+execuções por tamanho e o pico de memória residente é o maior das três.
+A medição exclui a geração das entradas e a conferência dos hashes.
 
-![Gráfico dos tempos e picos de memória dos benchmarks publicados](docs/benchmarks/localconvert.svg)
+| Entrada | Tempo | Pico de RAM | Tamanho original | Saída |
+| --- | ---: | ---: | ---: | ---: |
+| 100 MP | 0,370 s | 77,9 MiB | 300,0 MiB | 3,8 MiB |
+| 250 MP | 0,647 s | 114,9 MiB | 750,0 MiB | 9,6 MiB |
+| 500 MP | 1,108 s | 133,9 MiB | 1.470,0 MiB | 19,2 MiB |
+| 1 GP | 2,521 s | 189,6 MiB | 2.903,3 MiB | 38,3 MiB |
+
+[Método e comandos para reproduzir o benchmark](docs/desenvolvimento.md)
 
 ## Instalar e desenvolver
 

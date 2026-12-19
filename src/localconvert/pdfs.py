@@ -14,7 +14,7 @@ import pypdfium2 as pdfium
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
 
-from .conversion import MIB, Task, read_regular
+from .conversion import MAX_PAGES, MIB, Task, read_regular
 from .core import (
     INPUT_FORMATS,
     ConversionError,
@@ -30,7 +30,6 @@ from .images import frame_indices, svg_image
 
 PDF_BYTES = 384 * MIB
 PDF_REWRITE_BYTES = 32 * MIB
-MAX_PAGES = 500
 MAX_PAGE_PIXELS = 20_000_000
 MAX_MERGED_BYTES = 96 * MIB
 MAX_ARCHIVE_BYTES = 2 * 1024 * MIB
@@ -189,6 +188,8 @@ def images_to_pdf(tasks: tuple[Task, ...]) -> Result | None:
         if task.cancelled.is_set():
             return None
         if item.kind == "SVG":
+            if count >= MAX_PAGES:
+                raise ConversionError(Issue.RESOURCE_LIMIT)
             with svg_image(item.source) as image:
                 size += _append_frame(writer, image, task.settings.dpi)
                 count += 1
@@ -207,18 +208,10 @@ def images_to_pdf(tasks: tuple[Task, ...]) -> Result | None:
                             raise ConversionError(Issue.RESOURCE_LIMIT)
                         size += _append_frame(writer, image, task.settings.dpi)
                         count += 1
-        if count > MAX_PAGES or size > MAX_MERGED_BYTES:
+        if size > MAX_MERGED_BYTES:
             raise ConversionError(Issue.RESOURCE_LIMIT)
 
-    aggregate = Task(
-        task.source,
-        task.kind,
-        sum(item.size for item in tasks),
-        task.destination,
-        task.settings,
-        task.cancelled,
-    )
     notices = [Notice.PDF_CONTENT]
     if len(tasks) > 1:
         notices.append(Notice.GROUPED_PDF)
-    return aggregate.publish(".pdf", notices, writer.write)
+    return task.publish(".pdf", notices, writer.write)
