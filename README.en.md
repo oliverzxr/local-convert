@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip"><img alt="Download portable LocalConvert 2.0.0 for Windows x64" src="https://img.shields.io/badge/Download%20portable%20Windows%20x64%20v2.0.0-6556C8?style=for-the-badge"></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/download/v2.0.1/LocalConvert-2.0.1-Windows-x64.zip"><img alt="Download portable LocalConvert 2.0.1 for Windows x64" src="https://img.shields.io/badge/Download%20portable%20Windows%20x64%20v2.0.1-6556C8?style=for-the-badge"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v2.0.0"><img alt="Latest stable version 2.0.0" src="https://img.shields.io/badge/latest%20stable-2.0.0-6556C8"></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/tag/v2.0.1"><img alt="Latest stable version 2.0.1" src="https://img.shields.io/badge/latest%20stable-2.0.1-6556C8"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-58a68d"></a>
   <img alt="Windows x64 and Linux" src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux-45566c">
   <a href="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/oliverzxr/local-convert/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -78,7 +78,7 @@ uv run --no-sync --offline python -m localconvert
 
 The portable Windows package includes the executable and DLLs. Extract the
 entire folder; Python and administrator privileges are not required. The
-binary is unsigned. [Download portable Windows x64 v2.0.0](https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip.sha256).
+binary is unsigned. [Download portable Windows x64 v2.0.1](https://github.com/oliverzxr/local-convert/releases/download/v2.0.1/LocalConvert-2.0.1-Windows-x64.zip) · [SHA-256](https://github.com/oliverzxr/local-convert/releases/download/v2.0.1/LocalConvert-2.0.1-Windows-x64.zip.sha256).
 
 - [Formats and conversion routes](docs/compatibility.en.md)
 - [Limitations and security](docs/limitations.en.md)
