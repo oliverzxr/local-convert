@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip"><img alt="Download portable LocalConvert 2.0.0 for Windows x64" src="https://img.shields.io/badge/Download%20portable%20Windows%20x64-v2.0.0-6556C8?style=for-the-badge"></a>
+  <a href="https://github.com/oliverzxr/local-convert/releases/download/v2.0.0/LocalConvert-2.0.0-Windows-x64.zip"><img alt="Download portable LocalConvert 2.0.0 for Windows x64" src="https://img.shields.io/badge/Download%20portable%20Windows%20x64%20v2.0.0-6556C8?style=for-the-badge"></a>
 </p>
 
 <p align="center">

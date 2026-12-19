@@ -272,14 +272,17 @@ def test_pdf_resolution_limit_suggests_lower_dpi(tmp_path: Path) -> None:
     assert not list(tmp_path.glob("*.png"))
 
 
-@pytest.mark.parametrize("text", ["Ação — €", "漢字 🗺", "A\u00a0B", "A\u00adB", "A\x01B"])
+@pytest.mark.parametrize("text", ["Ação — € •", "漢字 🗺", "A\u00a0B", "A\u00adB", "A\x01B"])
 def test_text_pdf_preserves_characters_or_reports_unsupported(tmp_path: Path, text: str) -> None:
     source = tmp_path / "synthetic.txt"
     source.write_text(text, encoding="utf-8")
     result = run(source, "PDF")
-    if text == "Ação — €":
+    if text == "Ação — € •":
         assert result.issue is None and result.output
         assert PdfReader(result.output).pages[0].extract_text().strip() == text
+        extracted = run(result.output, "TXT")
+        assert extracted.issue is None and extracted.output
+        assert extracted.output.read_text(encoding="utf-8").strip() == text
     else:
         assert result.issue is not None, (
             result,

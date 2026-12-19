@@ -12,6 +12,7 @@ from docx.table import Table
 from pptx import Presentation
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import simpleSplit
+from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfgen.canvas import Canvas
 from striprtf.striprtf import rtf_to_text
 
@@ -22,6 +23,11 @@ DOCUMENT_IN = ("DOCX", "ODT", "RTF", "TXT", "HTML")
 DOCUMENT_OUT = ("DOCX", "TXT", "HTML", "PDF")
 SLIDE_IN = ("PPTX", "ODP")
 TEXT_LIMIT = 2_000_000
+PDF_FONT = "Helvetica-cp1252"
+# Use the canonical Windows-1252 bytes. ReportLab's WinAnsi codec emits
+# the bullet at 0x7f, which PDF text extractors can read as a control.
+pdfmetrics.registerEncoding(pdfmetrics.Encoding("cp1252", "WinAnsiEncoding"))
+pdfmetrics.registerFont(pdfmetrics.Font(PDF_FONT, "Helvetica", "cp1252"))
 # WinAnsi aliases NBSP and soft hyphen to ordinary space and hyphen.
 PDF_TEXT_UNSUPPORTED = re.compile(r"[\x00-\x08\x0c\x0e-\x1f\x7f\u00a0\u00ad]")
 TEXT_NS = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
@@ -118,7 +124,7 @@ def read_sections(task: Task) -> list[str]:
 
 def _text_pdf(output: BinaryIO, sections: list[str], task: Task) -> None:
     width, height = A4
-    canvas = Canvas(output, pagesize=A4, pageCompression=1)
+    canvas = Canvas(output, pagesize=A4, pageCompression=1, initialFontName=PDF_FONT)
     count = 0
     for section in sections:
         if task.cancelled.is_set():
@@ -135,19 +141,19 @@ def _text_pdf(output: BinaryIO, sections: list[str], task: Task) -> None:
             raise ConversionError(Issue.PDF_GLYPH) from error
         if PDF_TEXT_UNSUPPORTED.search(section):
             raise ConversionError(Issue.PDF_GLYPH)
-        canvas.setFont("Helvetica", 11)
+        canvas.setFont(PDF_FONT, 11)
         for paragraph in (
             section.replace("\r\n", "\n").replace("\r", "\n").replace("\v", "\n").split("\n")
         ):
             if len(paragraph) > 20_000:
                 raise ConversionError(Issue.RESOURCE_LIMIT)
-            for line in simpleSplit(paragraph.expandtabs(4), "Helvetica", 11, width - 96) or [""]:
+            for line in simpleSplit(paragraph.expandtabs(4), PDF_FONT, 11, width - 96) or [""]:
                 if y < 48:
                     count += 1
                     if count > MAX_PAGES:
                         raise ConversionError(Issue.RESOURCE_LIMIT)
                     canvas.showPage()
-                    canvas.setFont("Helvetica", 11)
+                    canvas.setFont(PDF_FONT, 11)
                     y = height - 48
                 canvas.drawString(48, y, line)
                 y -= 15
